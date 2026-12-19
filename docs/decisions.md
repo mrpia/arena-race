@@ -852,3 +852,42 @@ two other sessions were working on other things.
 - Not checked: a floor with glow (only the HUD changed), real drifting by the kids through the
   hairpins (the autopilot doesn't drift), and how it feels on the real graphics card.
 
+
+## 36. The floor as shapes, no pictures (2026-12-19)
+
+**Asked (by the adult):** no more pictures in the 3D scene: the floor as shapes too, like the
+track since step 34.
+
+- Until now each floor was painted once into a picture (2 pixels per world unit, at most 6 million
+  pixels), plus a second picture for lava's glow. Now each painter draws into a `FloorDrawing`
+  (`floors/shapes.ts`): filled shapes, lines and soft glows, turned into triangles. `scene.ts` lays
+  them on the floor as flat 3D shapes, in order, below the track. The HUD, the track map and the
+  small track pictures under START stay drawn with Canvas 2D, as the adult asked: they are on the
+  screen, not on the floor.
+- One choice, decided by the adult: a canvas glow (`shadowBlur`) has no shapes to copy. Of a glow
+  that fades out in steps, no glow at all, or a smooth fade, the adult took the smooth fade:
+  bands round each glowing line or shape whose corners fade from the color to nothing, about as
+  wide and strong as the old glow. Lava still throbs.
+- Said before building, and how it came out:
+  - Gained: the floor is sharp up close in 🚗 and 👀. Choosing a floor on F1 takes 20 to 90 ms
+    instead of 110 to 230 ms; picking the big round 0.20 s instead of 0.65 to 0.77 s
+    (`big-track-pause` in the backlog). `SCENE.floorSharpness` and `floorPixels` are gone.
+  - Lines 1 world unit thin (wood joints, ice scratches, the map's grid) have no blurrier
+    far-away versions as a picture had, so far away in the riding views they may flicker while
+    driving.
+  - Shapes sticking out over the edge of the floor (snowdrifts, planks, studs, arcade's border, lava
+    cracks) are cut off at the edge, as the canvas did, and everything on the treasure map at the
+    torn edge of the paper.
+  - See-through shapes overlapping in one go (crossing lines, overlapping blobs) don't get darker
+    where they overlap, as on a canvas (the stencil buffer, see dev-notes.md).
+- Small differences: lava's glow is a little stronger and more orange, and its cracks have round
+  ends. Arcade's lit tiles were matched to the old ones by measuring the pixels (the old glow also
+  lay under the tile, which made it brighter than `litBrightness` alone).
+- Measured on the adult's graphics card (AMD Radeon 780M, recipe in dev-notes.md), 1280×800, two
+  cars: 60 fps on all ten floors in all four views on F1, and on every floor in the two views
+  measured on the big round. The longest building moment is bricks on the big round, 0.29 s (about 3,000 studs).
+- Checked: typecheck; screenshots of all ten floors next to the previous version in 2D (they look
+  the same, apart from what's above); all four views on F1, the figure 8 with its bridge, and the big
+  round; lava and arcade (glow) in every view.
+- Not checked: flickering of thin lines while driving (only still screenshots), weaker computers,
+  and what the kids think of the new glow.

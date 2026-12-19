@@ -87,11 +87,6 @@ export const SCENE = {
   shadowDarkness: 0.5, // 0 = no shadows, 1 = black shadows. Sides facing away from the sun get this dark too.
   shadowSoftness: 2, // how blurry the edges of shadows are (0 = sharp)
   floorThickness: 40, // the floor is a slab this thick; its front side shows in the 3D view
-  floorSharpness: 2, // pixels of floor picture per world unit: higher = sharper, but takes more memory (and time, on lava)
-  // The floor picture never has more pixels than this: a big arena (TRACKS: size) gets a less sharp
-  // floor instead of a long wait while it's painted. 6 million keeps size-1 tracks at full sharpness
-  // in windows up to 1920×1080.
-  floorPixels: 6_000_000,
   sky: '#8ecae6', // behind the arena in the views that ride along with the car
 };
 

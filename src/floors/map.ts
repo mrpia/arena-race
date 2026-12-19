@@ -1,109 +1,78 @@
 import { TREASURE_MAP } from '../config';
-import { floorBlob, floorEllipse, floorLine, floorRect, gridStart, noise } from './shapes';
+import { blob, ellipse, type FloorDrawing, gridStart, line, noise, rect, type Spot } from './shapes';
 
-export function paintTreasureMap(ctx: CanvasRenderingContext2D, W: number, H: number): void {
+export function paintTreasureMap(d: FloorDrawing, W: number, H: number): void {
   const colors = TREASURE_MAP.colors;
 
-  ctx.fillStyle = colors.table;
-  ctx.beginPath();
-  floorRect(ctx, 0, 0, W, H);
-  ctx.fill();
+  d.fill(colors.table, [rect(0, 0, W, H)]);
 
   // Torn paper: walk around the edge of the floor, wobbling in and out.
   const margin = 10;
   const step = 20;
-  const edge: [number, number][] = [];
+  const paper: Spot[] = [];
   let n = 0;
   const wobble = () => (noise(n++, 13) - 0.5) * 12;
-  for (let x = margin; x < W - margin; x += step) edge.push([x, margin + wobble()]);
-  for (let y = margin; y < H - margin; y += step) edge.push([W - margin + wobble(), y]);
-  for (let x = W - margin; x > margin; x -= step) edge.push([x, H - margin + wobble()]);
-  for (let y = H - margin; y > margin; y -= step) edge.push([margin + wobble(), y]);
-  const tracePaper = () => {
-    ctx.beginPath();
-    edge.forEach(([x, y], i) => {
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.closePath();
-  };
-  ctx.fillStyle = colors.paper;
-  tracePaper();
-  ctx.fill();
+  for (let x = margin; x < W - margin; x += step) paper.push({ x, y: margin + wobble() });
+  for (let y = margin; y < H - margin; y += step) paper.push({ x: W - margin + wobble(), y });
+  for (let x = W - margin; x > margin; x -= step) paper.push({ x, y: H - margin + wobble() });
+  for (let y = H - margin; y > margin; y -= step) paper.push({ x: margin + wobble(), y });
+  d.fill(colors.paper, [paper]);
 
   // Everything drawn on the map stays on the paper.
-  ctx.save();
-  ctx.clip();
+  d.clipTo(paper);
 
-  ctx.strokeStyle = colors.lines;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let x = gridStart(W, 100); x < W; x += 100) floorLine(ctx, x, 0, x, H);
-  for (let y = gridStart(H, 100); y < H; y += 100) floorLine(ctx, 0, y, W, y);
-  ctx.stroke();
+  const grid = [];
+  for (let x = gridStart(W, 100); x < W; x += 100) grid.push(line(x, 0, x, H));
+  for (let y = gridStart(H, 100); y < H; y += 100) grid.push(line(0, y, W, y));
+  d.stroke(colors.lines, 1, grid);
 
-  ctx.fillStyle = colors.stains;
   for (let i = 0; i < 4; i++) {
-    ctx.beginPath();
-    floorBlob(ctx, noise(i, 14) * W, noise(i, 15) * H, 25 + noise(i, 16) * 40, i + 60);
-    ctx.fill();
+    d.fill(colors.stains, [blob(noise(i, 14) * W, noise(i, 15) * H, 25 + noise(i, 16) * 40, i + 60)]);
   }
 
   // Two mountain ranges, one on each half.
-  ctx.strokeStyle = colors.ink;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
+  const mountains = [];
   for (const cx of [W * 0.25, W * 0.75]) {
-    for (const [dx, s] of [[-22, 16], [0, 22], [22, 14]]) {
-      ctx.moveTo(cx + dx - s, H * 0.22);
-      ctx.lineTo(cx + dx, H * 0.22 - s);
-      ctx.lineTo(cx + dx + s, H * 0.22);
+    for (const [dx, s] of [
+      [-22, 16],
+      [0, 22],
+      [22, 14],
+    ]) {
+      mountains.push([
+        { x: cx + dx - s, y: H * 0.22 },
+        { x: cx + dx, y: H * 0.22 - s },
+        { x: cx + dx + s, y: H * 0.22 },
+      ]);
     }
   }
-  ctx.stroke();
+  d.stroke(colors.ink, 2, mountains);
 
   // Compass rose in the far-right corner: a ring and an 8-pointed star.
   const cx = W - 70;
   const cy = 70;
   const r = 34;
-  ctx.beginPath();
-  floorEllipse(ctx, cx, cy, r * 0.75, r * 0.75);
-  ctx.stroke();
-  ctx.fillStyle = colors.ink;
-  ctx.beginPath();
+  d.stroke(colors.ink, 2, [ellipse(cx, cy, r * 0.75, r * 0.75)], { closed: true });
+  const star: Spot[] = [];
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2 - Math.PI / 2;
     const len = i % 4 === 0 ? r : i % 2 === 0 ? r * 0.55 : r * 0.18;
-    const px = cx + Math.cos(a) * len;
-    const py = cy + Math.sin(a) * len;
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
+    star.push({ x: cx + Math.cos(a) * len, y: cy + Math.sin(a) * len });
   }
-  ctx.closePath();
-  ctx.fill();
+  d.fill(colors.ink, [star]);
 
   // Dotted trail from both sides to the X in the middle, mirrored so it's the same way for both players.
-  ctx.fillStyle = colors.trail;
-  ctx.beginPath();
+  const dots = [];
   for (let x = 30; x < W / 2 - 30; x += 16) {
     const y = H / 2 + H * 0.15 * Math.sin((x / (W / 2)) * Math.PI * 2);
-    floorEllipse(ctx, x, y, 3, 3, 8);
-    floorEllipse(ctx, W - x, y, 3, 3, 8);
+    dots.push(ellipse(x, y, 3, 3, 8), ellipse(W - x, y, 3, 3, 8));
   }
-  ctx.fill();
+  d.fill(colors.trail, dots);
 
-  ctx.strokeStyle = colors.x;
-  ctx.lineWidth = 6;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  floorLine(ctx, W / 2 - 18, H / 2 - 18, W / 2 + 18, H / 2 + 18);
-  floorLine(ctx, W / 2 + 18, H / 2 - 18, W / 2 - 18, H / 2 + 18);
-  ctx.stroke();
+  d.stroke(colors.x, 6, [line(W / 2 - 18, H / 2 - 18, W / 2 + 18, H / 2 + 18), line(W / 2 + 18, H / 2 - 18, W / 2 - 18, H / 2 + 18)], {
+    roundEnds: true,
+  });
 
-  ctx.restore();
+  d.clipTo(null);
 
-  ctx.strokeStyle = colors.paperEdge;
-  ctx.lineWidth = 3;
-  tracePaper();
-  ctx.stroke();
+  d.stroke(colors.paperEdge, 3, [paper], { closed: true });
 }

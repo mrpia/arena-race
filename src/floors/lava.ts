@@ -1,44 +1,28 @@
 import { LAVA } from '../config';
-import { floorBlob, floorCrack, floorRect, glow, noise } from './shapes';
+import { blob, crack, type FloorDrawing, noise, rect, type Spot } from './shapes';
 
-// The dark rock. The glowing cracks and pools are painted separately, by paintLavaGlow.
-export function paintLava(ctx: CanvasRenderingContext2D, W: number, H: number): void {
+// The dark rock. The glowing cracks and pools are drawn separately, by paintLavaGlow.
+export function paintLava(d: FloorDrawing, W: number, H: number): void {
   const { colors } = LAVA;
-  ctx.fillStyle = colors.rock;
-  ctx.beginPath();
-  floorRect(ctx, 0, 0, W, H);
-  ctx.fill();
+  d.fill(colors.rock, [rect(0, 0, W, H)]);
 
-  ctx.fillStyle = colors.rockPatches;
-  for (let i = 0; i < 8; i++) {
-    ctx.beginPath();
-    floorBlob(ctx, noise(i, 17) * W, noise(i, 18) * H, 40 + noise(i, 19) * 60, i + 80);
-    ctx.fill();
-  }
+  const patches = [];
+  for (let i = 0; i < 8; i++) patches.push(blob(noise(i, 17) * W, noise(i, 18) * H, 40 + noise(i, 19) * 60, i + 80));
+  d.fill(colors.rockPatches, patches);
 }
 
-// What glows, at full brightness, on black. The scene adds it on top of the rock and makes it throb.
-export function paintLavaGlow(ctx: CanvasRenderingContext2D, W: number, H: number): void {
+// What glows, at full brightness. The scene lays it on top of the rock and makes it throb.
+export function paintLavaGlow(d: FloorDrawing, W: number, H: number): void {
   const { cracks, colors } = LAVA;
 
   // Glowing cracks: a wide orange glow with a thin, hotter middle.
-  const traceCracks = () => {
-    ctx.beginPath();
-    for (let i = 0; i < cracks; i++) {
-      floorCrack(ctx, noise(i, 20) * W, noise(i, 21) * H, noise(i, 22) * Math.PI * 2, 100 + noise(i, 23) * 200, i + 300);
-    }
-  };
-  ctx.lineJoin = 'round';
-  ctx.shadowColor = colors.glow;
-  glow(ctx, 14);
-  ctx.strokeStyle = colors.glow;
-  ctx.lineWidth = 4;
-  traceCracks();
-  ctx.stroke();
-  ctx.strokeStyle = colors.hot;
-  ctx.lineWidth = 1.5;
-  traceCracks();
-  ctx.stroke();
+  const lines: Spot[][] = [];
+  for (let i = 0; i < cracks; i++) {
+    lines.push(...crack(noise(i, 20) * W, noise(i, 21) * H, noise(i, 22) * Math.PI * 2, 100 + noise(i, 23) * 200, i + 300));
+  }
+  d.glow(colors.glow, 14, lines, { width: 4 });
+  d.stroke(colors.glow, 4, lines, { roundEnds: true });
+  d.stroke(colors.hot, 1.5, lines, { roundEnds: true });
 
   // Lava pools, placed as mirror images so it stays fair if they ever start to hurt.
   const pools: [number, number, number][] = [
@@ -46,17 +30,13 @@ export function paintLavaGlow(ctx: CanvasRenderingContext2D, W: number, H: numbe
     [W * 0.32, H * 0.78, 32],
     [W * 0.68, H * 0.78, 32],
   ];
-  glow(ctx, 24);
-  for (const [x, y, r] of pools) {
-    ctx.fillStyle = colors.glow;
-    ctx.beginPath();
-    floorBlob(ctx, x, y, r, 7);
-    ctx.fill();
-    ctx.fillStyle = colors.hot;
-    ctx.beginPath();
-    floorBlob(ctx, x, y, r * 0.6, 7);
-    ctx.fill();
-  }
+  const outlines = pools.map(([x, y, r]) => blob(x, y, r, 7));
+  d.glow(colors.glow, 24, outlines, { closed: true, outside: true });
+  d.fill(colors.glow, outlines);
+  d.fill(
+    colors.hot,
+    pools.map(([x, y, r]) => blob(x, y, r * 0.6, 7)),
+  );
 }
 
 // How bright the glow is right now: it goes slowly between 0.6 and 1, so the lava seems to throb.

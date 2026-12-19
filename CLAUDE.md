@@ -41,14 +41,15 @@ to change.
   under START, or with J and K): the two that show the whole arena and the two that ride along
   with the car. Don't hard-code a view; take view-specific values from `currentCamera()`.
 - Each floor has its own painter file in `src/floors/`, listed in `FLOORS` (`config.ts`) and
-  `FLOOR_LOOKS` (`floors/index.ts`). Painters draw in world units into a picture that `scene.ts`
-  lays on the floor, once. Shapes shared by floors live in `floors/shapes.ts`; use its `glow()`
-  rather than `shadowBlur`. Parts that throb go in a separate `glow` painter (see lava): never
-  paint a floor again every frame, it dropped the game to 8 fps (step 19).
+  `FLOOR_LOOKS` (`floors/index.ts`). Painters draw in world units into a `FloorDrawing`
+  (`floors/shapes.ts`): filled shapes, lines and soft glows, turned into triangles that `scene.ts`
+  lays on the floor, once. No pictures in the 3D scene (step 36). Shapes shared by floors live in
+  `floors/shapes.ts`. Parts that throb go in a separate `glow` painter (see lava): never build a
+  floor again every frame.
 - The race track lies on top of every floor: each track's points are in `TRACKS` in `config.ts`
   (what they share in `TRACK`), turned into a loop in world units by `track.ts`. The shapes of the
   part on the floor come from `floors/track.ts` (not a floor, so not in `FLOORS`); `scene.ts`
-  builds them as flat 3D shapes on top of the floor picture, so they stay sharp up close, and
+  builds them as flat 3D shapes on top of the floor's shapes, so they stay sharp up close, and
   builds ramps and bridges (a third number in a point lifts the road).
 - Keys are `KeyboardEvent.code` values. Keep the two players' controls apart
   (P1 left side of the keyboard, P2 arrows/right side).

@@ -138,9 +138,7 @@ is in world units.
 - The big round (step 33, `size: 2`) at 1280×800: arena 1932×1304, lap about 8016 units, about
   30 s flat out (29.6 to 30.6 s for a test car on autopilot, no braking needed); 618 middle points,
   1103 tires. At 1024×600, 5887 units (about 23 s); at 1920×1080, 12060 (about 46 s). Building the
-  track (tire walls included) takes about 0.3 s, against 0.02 s for F1. Its floor picture is
-  capped by `SCENE.floorPixels`: sharpness about 1.5 at 1280×800 and 1.0 at 1920×1080, instead
-  of 2. On the adult's card, 60 fps in all four views on grass, lava and arcade without Vulkan;
+  track (tire walls included) takes about 0.3 s, against 0.02 s for F1. On the adult's card, 60 fps in all four views on grass, lava and arcade without Vulkan;
   with Vulkan the numbers jumped around (38 to 60, also on F1), so they say little.
 
 ## Traps we hit
@@ -153,9 +151,6 @@ is in world units.
 
 - Floor painters may leave glow or transparency switched on. `paintFloor()` wraps each painter
   in its own `save()`/`restore()`; keep it that way.
-- Canvas `shadowBlur` is measured in pixels and ignores `scale()`/`setTransform()`, so on the
-  floor picture (2 pixels per world unit) a glow came out half as wide. `glow()` in
-  `floors/shapes.ts` converts it.
 - three.js 0.187 removed `PCFSoftShadowMap`; asking for it logs a warning and falls back to
   `PCFShadowMap`. Soft edges come from `shadow.radius` (`SCENE.shadowSoftness`).
 - three.js light is physical: a surface facing the light shows its own color when the light adds
@@ -165,14 +160,22 @@ is in world units.
   `polygonOffset` 2 steps apart per layer. The track is drawn instead without a depth test, in a
   fixed order (`renderOrder`: floor -10, then each layer of the track), and everything after it
   is checked against the floor. Anything new lying flat on the floor needs a place in that order.
-- When the floor picture changes size (window resized), the old texture must be `dispose()`d,
-  or the graphics card keeps the old size.
 - Painting the floor picture again every frame (lava before step 19) cost about 8 fps on the
-  adult's card: painting 2.5 million pixels with canvas glow, then sending them to the card.
-  Throbbing goes through the glow picture's strength (`emissiveIntensity`) instead.
-- The glow picture is painted on black, not on a see-through canvas: WebGL sends canvas pixels to
-  the card without multiplying the colors by their see-through amount, so a faint halo pixel
-  would arrive at full color. Black around the glow avoids that.
+  adult's card. Since step 36 there's no picture; the glow throbs through its paints' color.
+- The floor's shapes (step 36) are see-through, but three.js draws anything marked `transparent`
+  after everything else, so on top of the track. They are marked not transparent and blend with
+  `CustomBlending` instead: three.js then keeps them in its first pass, in `renderOrder`.
+  (`NormalBlending` on something not transparent switches blending off.)
+- A see-through piece with overlapping shapes (crossing lines, overlapping blobs) would get darker
+  where they overlap, unlike a canvas path filled in one go. Each such piece marks the spots it
+  painted in the stencil buffer with its own number and skips spots already marked. three.js 0.187
+  makes no stencil buffer unless asked (`stencil: true` in `scene.ts`); without it the floors look
+  the same except at overlaps. Only 255 such pieces fit per frame (the floors use at most about 30).
+- Floor shapes have no depth test, so the invisible plane `floorDepth` writes the floor's depth for
+  everything drawn after it. Without it, the slab's sides and anything below the floor would show
+  through.
+- Thin floor lines (1 world unit) have no blurrier far-away versions as a picture had (mipmaps): far
+  away in the riding views they may flicker while driving. Not seen in still screenshots (step 36).
 - During a session another project's dev server took over port 5199 after ours stopped, and a
   profile measured the wrong app. Check the page title before measuring.
 - The start button and the player, view and floor rows under it are clicked with the mouse. Space

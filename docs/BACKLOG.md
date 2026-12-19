@@ -131,10 +131,11 @@ that keeps both cars on screen. The track map (`TRACK_MAP`) would then be useful
 
 ## big-track-pause
 
-Known issue since step 33: picking the big round freezes the game for a moment while its floor
-picture is painted (on the adult's card: about 0.7 s on grass, up to 2.7 s on lava, against 0.5
-to 0.9 s for the F1 track). `SCENE.floorPixels` already keeps it down (about 1.0 to 1.6 s on grass
-without it). Lower `floorPixels` for a shorter pause and a blurrier floor.
+Since step 33 picking the big round freezes the game for a moment. Step 36 took out most of it
+(the floor picture): on the adult's card the longest frame went from 0.77 to 0.20 s on grass and
+0.65 to 0.20 s on lava (picking the floor on the big round: at most 0.29 s, on bricks). What's
+left is mostly building the track and its 1103 tires (about 0.3 s measured in step 33). Small
+enough to leave unless the kids notice.
 
 ## real-gpu-speed
 
@@ -142,7 +143,6 @@ Measured on the adult's computer (AMD Radeon 780M): in the driver's seat 57 to 6
 second on every floor (step 18; lava since step 19); on grass and lava 60 in 2D and 3D; in split
 screen 60 in both riding views on every floor (step 21). Not measured: older
 or weaker computers, like school laptops. The debug line (key left of 1) shows frames per
-second. If it's slow, things to try (none measured yet): one tire per stack (`TIRES.stack`), a
-lower `SCENE.floorSharpness`, a smaller shadow map (`sun.shadow.mapSize` in `scene.ts`), and
+second. If it's slow, things to try (none measured yet): one tire per stack (`TIRES.stack`), a smaller shadow map (`sun.shadow.mapSize` in `scene.ts`), and
 turning off antialiasing in `scene.ts`. `SCENE.shadowSoftness` doesn't change the cost: the
 shadow is sampled the same number of times whatever the softness.

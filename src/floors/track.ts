@@ -1,6 +1,6 @@
 // The race track lying on the floor, as flat shapes in world units: kerbs, white edges, asphalt, the
 // start/finish line, and the floor under each tire. scene.ts turns them into 3D shapes lying just on
-// top of the floor picture, so their edges stay sharp however close the camera gets (step 34).
+// top of the floor's shapes, so their edges stay sharp however close the camera gets (step 34).
 // The tire walls stand on the floor in 3D (scene.ts), and so do ramps and bridges: only the road
 // lying on the floor is here. Its shape comes from track.ts.
 import { TIRES, TRACK } from '../config';

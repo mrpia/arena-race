@@ -1,8 +1,8 @@
 // All the floors, which one is picked, and painting it. Each floor is painted by its own file in
 // this folder; its sizes and colors live in config.ts. To add a floor: add it to FLOORS in
 // config.ts, write its painter in a new file here, and add it to FLOOR_LOOKS below.
-// Painters draw in world units onto a picture that scene.ts lays on top of the floor.
-// The race track (track.ts in this folder) lies on top of every floor, as 3D shapes (scene.ts).
+// Painters draw in world units into a FloorDrawing (shapes.ts): triangles, no picture, that scene.ts
+// lays on the floor as flat 3D shapes. The race track (track.ts in this folder) lies on top of them.
 import { ARCADE, BRICKS, CHESS, FLOOR, type FloorName, GRASS, ICE, LAVA, MOON, STREET, TREASURE_MAP, WOOD } from '../config';
 import { paintArcade } from './arcade';
 import { paintBricks } from './bricks';
@@ -13,6 +13,7 @@ import { lavaPulse, paintLava, paintLavaGlow } from './lava';
 import { paintTreasureMap } from './map';
 import { paintMoon } from './moon';
 import { paintStreet } from './street';
+import { FloorDrawing, type FloorPiece } from './shapes';
 import { paintWood } from './wood';
 
 // Starts at the config value; the floor picker changes it.
@@ -24,12 +25,12 @@ export function currentFloor(): FloorName {
   return floor;
 }
 
-type FloorPainter = (ctx: CanvasRenderingContext2D, W: number, H: number) => void;
+type FloorPainter = (d: FloorDrawing, W: number, H: number) => void;
 
 // wall: the color of the floor's sides.
-// glow (optional): paints what shines by itself, on black. The scene adds it on top of the floor,
-// where shadows can't darken it, and makes it brighter and dimmer with pulse (seconds → 0 to 1)
-// without painting anything again. Painting a floor again for every frame would be far too slow.
+// glow (optional): draws what shines by itself. The scene lays it on top of the floor, where
+// shadows can't darken it, and makes it brighter and dimmer with pulse (seconds → 0 to 1) without
+// drawing anything again.
 interface FloorLook {
   paint: FloorPainter;
   wall: string;
@@ -58,19 +59,16 @@ export function floorPulse(seconds: number): number {
   return FLOOR_LOOKS[floor].glow?.pulse(seconds) ?? 1;
 }
 
-// Paint the floor. The track lies on top of it (scene.ts). The canvas must already be scaled to world units.
-export function paintFloor(ctx: CanvasRenderingContext2D, W: number, H: number): void {
-  ctx.save(); // so the floor's glow and see-through settings don't stay switched on
-  FLOOR_LOOKS[floor].paint(ctx, W, H);
-  ctx.restore();
+// Draw the floor, W × H world units. The track lies on top of it (scene.ts).
+export function drawFloor(W: number, H: number): FloorPiece[] {
+  const d = new FloorDrawing(W, H);
+  FLOOR_LOOKS[floor].paint(d, W, H);
+  return d.pieces;
 }
 
-// Paint what glows on black. The track lies on top of the glow and hides it.
-// Floors without a glow stay all black. The canvas must already be scaled to world units.
-export function paintFloorGlow(ctx: CanvasRenderingContext2D, W: number, H: number): void {
-  ctx.save();
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, W, H);
-  FLOOR_LOOKS[floor].glow?.paint(ctx, W, H);
-  ctx.restore();
+// Draw what glows (nothing on most floors). The track lies on top of the glow and hides it.
+export function drawFloorGlow(W: number, H: number): FloorPiece[] {
+  const d = new FloorDrawing(W, H);
+  FLOOR_LOOKS[floor].glow?.paint(d, W, H);
+  return d.pieces;
 }

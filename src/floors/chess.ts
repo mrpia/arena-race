@@ -1,7 +1,7 @@
 import { CHESS } from '../config';
-import { floorRect } from './shapes';
+import { type FloorDrawing, rect } from './shapes';
 
-export function paintChess(ctx: CanvasRenderingContext2D, W: number, H: number): void {
+export function paintChess(d: FloorDrawing, W: number, H: number): void {
   const { square, frame, colors } = CHESS;
   const boardW = W - 2 * frame;
   const boardH = H - 2 * frame;
@@ -11,29 +11,17 @@ export function paintChess(ctx: CanvasRenderingContext2D, W: number, H: number):
   const sw = boardW / cols;
   const sh = boardH / rows;
 
-  ctx.fillStyle = colors.frame;
-  ctx.beginPath();
-  floorRect(ctx, 0, 0, W, H);
-  ctx.fill();
-
-  ctx.fillStyle = colors.light;
-  ctx.beginPath();
-  floorRect(ctx, frame, frame, boardW, boardH);
-  ctx.fill();
+  d.fill(colors.frame, [rect(0, 0, W, H)]);
+  d.fill(colors.light, [rect(frame, frame, boardW, boardH)]);
 
   // Dark squares, with a light one in the near-right corner like on a real chess board.
-  ctx.fillStyle = colors.dark;
-  ctx.beginPath();
+  const dark = [];
   for (let col = 0; col < cols; col++) {
     for (let row = 0; row < rows; row++) {
-      if ((cols - col + rows - row) % 2 === 1) floorRect(ctx, frame + col * sw, frame + row * sh, sw, sh);
+      if ((cols - col + rows - row) % 2 === 1) dark.push(rect(frame + col * sw, frame + row * sh, sw, sh));
     }
   }
-  ctx.fill();
+  d.fill(colors.dark, dark);
 
-  ctx.strokeStyle = colors.frameLine;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  floorRect(ctx, frame, frame, boardW, boardH);
-  ctx.stroke();
+  d.stroke(colors.frameLine, 2, [rect(frame, frame, boardW, boardH)], { closed: true });
 }

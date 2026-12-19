@@ -7,23 +7,28 @@ import {
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
-  CanvasTexture,
   Color,
+  CustomBlending,
   DirectionalLight,
   DoubleSide,
   DynamicDrawUsage,
   Float32BufferAttribute,
   Group,
   InstancedMesh,
+  type Material,
+  type MaterialParameters,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
   MeshPhongMaterial,
+  NotEqualStencilFunc,
+  OneMinusSrcAlphaFactor,
   PCFShadowMap,
   PlaneGeometry,
+  ReplaceStencilOp,
   Scene,
-  SRGBColorSpace,
+  SrcAlphaFactor,
   TorusGeometry,
   WebGLRenderer,
 } from 'three';
@@ -31,13 +36,14 @@ import { currentCamera, ridesAlong, screenParts } from './camera';
 import { buildCar, placeCar } from './cars';
 import { ARENA, BRIDGE, COLORS, type PlayerConfig, SCENE, SKID_MARKS, TIRES, TRACK, VIEW } from './config';
 import { cssColor } from './cssColor';
-import { currentFloor, floorPulse, floorWall, paintFloor, paintFloorGlow } from './floors';
+import { currentFloor, drawFloor, drawFloorGlow, floorPulse, floorWall } from './floors';
+import type { FloorPiece } from './floors/shapes';
 import { trackLayers } from './floors/track';
 import type { Player } from './player';
 import { skidMarks } from './skidmarks';
 import { ceilingAt, edgeSpots, getTrack, overRoad, raisedStretches, type Track } from './track';
 
-const renderer = new WebGLRenderer({ canvas: document.querySelector<HTMLCanvasElement>('#scene')!, antialias: true });
+const renderer = new WebGLRenderer({ canvas: document.querySelector<HTMLCanvasElement>('#scene')!, antialias: true, stencil: true });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = PCFShadowMap;
 // The shadows are worked out once per frame, even when the scene is drawn twice (split screen).
@@ -56,24 +62,17 @@ sun.shadow.normalBias = 0.3;
 sun.shadow.camera.layers.enableAll(); // every car's driver and windshield throws a shadow, even when a camera leaves them out
 scene.add(sky, sun, sun.target);
 
-// The floor: a slab, with the floor picture laid on top.
-const floorPicture = document.createElement('canvas');
-const floorBrush = floorPicture.getContext('2d')!;
-const floorTexture = new CanvasTexture(floorPicture);
-floorTexture.colorSpace = SRGBColorSpace;
-floorTexture.anisotropy = renderer.capabilities.getMaxAnisotropy(); // stays sharp when seen at a slant
-// A second picture with what glows (lava's cracks), added on top and made to throb (see FLOOR_LOOKS).
-const glowPicture = document.createElement('canvas');
-const glowBrush = glowPicture.getContext('2d')!;
-const glowTexture = new CanvasTexture(glowPicture);
-glowTexture.colorSpace = SRGBColorSpace;
-glowTexture.anisotropy = floorTexture.anisotropy;
-const floorPaint = new MeshLambertMaterial({ map: floorTexture, emissive: 0xffffff, emissiveMap: glowTexture });
-const floorTop = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), floorPaint);
-floorTop.receiveShadow = true;
+// The floor: a slab. Its top is drawn as flat shapes (floors/), in the group floorTop. Under them
+// lies an invisible plane that only tells the graphics card where the floor is, so that what is
+// drawn later (cars, ramps, the slab's sides) is hidden behind it, as with a solid floor.
+const floorDepth = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ colorWrite: false }));
+floorDepth.renderOrder = -3000;
+const floorTop = new Group();
 const sidePaint = new MeshBasicMaterial(); // the floor's color in FLOOR_LOOKS, untouched by light
 const floorSides = new Mesh(new BoxGeometry(1, 1, 1), sidePaint);
-scene.add(floorTop, floorSides);
+scene.add(floorDepth, floorTop, floorSides);
+// What glows (lava's cracks) is drawn untouched by light, and made to throb with these paints' color.
+let glowPaints: MeshBasicMaterial[] = [];
 
 // Tires: rubber rings lying flat, piled TIRES.stack high. One shape drawn many times over.
 const TUBE = TIRES.radius / 4; // thickness of the rubber; the hole is half the tire's width
@@ -116,13 +115,12 @@ const roadPaint = new MeshLambertMaterial({
 const railingPaint = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
 const concrete = new MeshLambertMaterial({ color: BRIDGE.colors.sides, side: DoubleSide });
 
-// The track on the floor (floors/track.ts), as flat shapes lying exactly on the floor picture: their
+// The track on the floor (floors/track.ts), as flat shapes lying exactly on the floor: their
 // edges stay sharp however close the camera gets, where a picture would get blurry. Shapes lying in
 // the same flat plane flicker through each other wherever the graphics card can't tell which is in
-// front, even nudged apart (tried in step 34). So the floor is drawn first, then each layer of the
-// track on top of it in turn, without checking what's in front. Everything else comes after and is
-// checked against the floor, which lies at the same height as the track.
-floorTop.renderOrder = -10;
+// front, even nudged apart (tried in step 34). So the floor is drawn first (renderOrder from -2000,
+// its glow from -1000), then each layer of the track on top of it in turn, without checking what's
+// in front. Everything else comes after and is checked against the invisible floorDepth plane.
 const trackOnFloor = new Group();
 scene.add(trackOnFloor);
 const trackPaint = new MeshLambertMaterial({ vertexColors: true, depthTest: false, depthWrite: false });
@@ -137,20 +135,11 @@ function build(track: Track): void {
   const W = ARENA.width;
   const H = ARENA.height;
   const T = SCENE.floorThickness;
-  floorTop.scale.set(W, 1, H);
-  floorTop.position.set(W / 2, 0, H / 2);
+  floorDepth.scale.set(W, 1, H);
+  floorDepth.position.set(W / 2, 0, H / 2);
   floorSides.scale.set(W, T, H);
-  floorSides.position.set(W / 2, -T / 2 - 0.5, H / 2); // just under the floor picture
+  floorSides.position.set(W / 2, -T / 2 - 0.5, H / 2); // just under the floor's top
 
-  const sharpness = Math.min(
-    SCENE.floorSharpness,
-    renderer.capabilities.maxTextureSize / Math.max(W, H),
-    Math.sqrt(SCENE.floorPixels / (W * H)),
-  );
-  glowPicture.width = floorPicture.width = Math.round(W * sharpness);
-  glowPicture.height = floorPicture.height = Math.round(H * sharpness);
-  floorTexture.dispose(); // the pictures changed size, so the graphics card needs new ones
-  glowTexture.dispose();
   paintedFloor = '';
 
   if (tires) {
@@ -354,18 +343,70 @@ function buildBridges(track: Track): void {
   if (road.corners.length > 0) bridges.add(road.mesh(roadPaint), rails.mesh(railingPaint), sides.mesh(concrete));
 }
 
-// Paint the floor picture and the glow picture, in world units. Only when the floor or the arena changes.
-function paintFloorPictures(): void {
-  for (const brush of [floorBrush, glowBrush]) {
-    brush.setTransform(1, 0, 0, 1, 0, 0);
-    brush.clearRect(0, 0, brush.canvas.width, brush.canvas.height);
-    brush.setTransform(brush.canvas.width / ARENA.width, 0, 0, brush.canvas.height / ARENA.height, 0, 0);
+// Lay the floor's shapes and its glow on the floor. Only when the floor or the arena changes.
+function buildFloor(): void {
+  for (const old of floorTop.children as Mesh[]) {
+    old.geometry.dispose();
+    (old.material as MeshBasicMaterial).dispose();
   }
-  paintFloor(floorBrush, ARENA.width, ARENA.height);
-  paintFloorGlow(glowBrush, ARENA.width, ARENA.height);
-  floorTexture.needsUpdate = true;
-  glowTexture.needsUpdate = true;
+  floorTop.clear();
+  let stencil = 0; // each see-through piece marks the spots it painted with its own number
+  const lay = (pieces: FloorPiece[], firstOrder: number, makePaint: (p: MaterialParameters) => Material) =>
+    pieces.forEach((piece, i) => {
+      if (piece.colors.length === 0) return;
+      const once: MaterialParameters = piece.once
+        ? { stencilWrite: true, stencilRef: ++stencil, stencilFunc: NotEqualStencilFunc, stencilZPass: ReplaceStencilOp }
+        : {};
+      const mesh = new Mesh(flatShape(piece), makePaint({ ...floorBlend, ...once }));
+      mesh.renderOrder = firstOrder + i;
+      mesh.receiveShadow = true;
+      floorTop.add(mesh);
+    });
+  lay(drawFloor(ARENA.width, ARENA.height), -2000, (p) => new MeshLambertMaterial(p));
+  glowPaints = [];
+  lay(drawFloorGlow(ARENA.width, ARENA.height), -1000, (p) => {
+    const paint = new MeshBasicMaterial(p);
+    glowPaints.push(paint);
+    return paint;
+  });
+  if (stencil > 255) console.warn(`floor: ${stencil} see-through pieces, only 255 can be told apart`);
   sidePaint.color.set(floorWall());
+}
+
+// How the floor's shapes are painted: on top of what's there, see-through where their colors are,
+// without checking what's in front (see trackPaint). Not "transparent" for three.js, which would
+// draw them after everything else.
+const floorBlend: MaterialParameters = {
+  vertexColors: true,
+  blending: CustomBlending,
+  blendSrc: SrcAlphaFactor,
+  blendDst: OneMinusSrcAlphaFactor,
+  depthTest: false,
+  depthWrite: false,
+};
+
+// A piece of a floor drawing as a 3D shape lying on the floor, its triangles facing up.
+const colorCache = new Map<string, { color: Color; opacity: number }>();
+function flatShape(piece: FloorPiece): BufferGeometry {
+  const { xy, alpha, colors } = piece;
+  const corners: number[] = [];
+  const shades: number[] = [];
+  colors.forEach((css, t) => {
+    let c = colorCache.get(css);
+    if (!c) colorCache.set(css, (c = cssColor(css)));
+    const [a, b, d] = [t * 3, t * 3 + 1, t * 3 + 2];
+    // Corners going round one way face up in the scene, the other way down.
+    const up = (xy[2 * b] - xy[2 * a]) * (xy[2 * d + 1] - xy[2 * a + 1]) - (xy[2 * b + 1] - xy[2 * a + 1]) * (xy[2 * d] - xy[2 * a]) < 0;
+    for (const k of up ? [a, b, d] : [a, d, b]) {
+      corners.push(xy[2 * k], 0, xy[2 * k + 1]);
+      shades.push(c.color.r, c.color.g, c.color.b, c.opacity * alpha[k]);
+    }
+  });
+  const shape = new BufferGeometry();
+  shape.setAttribute('position', new Float32BufferAttribute(corners, 3));
+  shape.setAttribute('color', new Float32BufferAttribute(shades, 4));
+  shape.setAttribute('normal', new Float32BufferAttribute(corners.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); // facing up
+  return shape;
 }
 
 function updateSkidMarks(): void {
@@ -401,10 +442,11 @@ export function renderScene(players: readonly Player[]): void {
   if (track !== builtFor) build(track);
   const floor = currentFloor();
   if (floor !== paintedFloor) {
-    paintFloorPictures();
+    buildFloor();
     paintedFloor = floor;
   }
-  floorPaint.emissiveIntensity = floorPulse(performance.now() / 1000);
+  const pulse = floorPulse(performance.now() / 1000);
+  for (const paint of glowPaints) paint.color.setScalar(pulse);
   updateSkidMarks();
 
   // Each player keeps the same car from race to race; cars of players not racing are hidden.
