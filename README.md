@@ -39,9 +39,9 @@ GitHub icon is otherwise; Escape does the same. It stops everything and opens a 
 toward the time. Texts and the key are in `PAUSE` in `config.ts`.
 
 - **🐱🐶, two players:** the first car to drive 3 laps wins (`RACE.laps`).
-- **🐱, one player:** player 1's car races alone against the clock, steered by either side's keys. The
-  best time is kept in the browser. The track grows with the window, so a bigger window
-  means a longer lap: each track, window size and number of laps has its own record.
+- **🐱, one player:** player 1's car races alone against the clock, steered with the arrow keys
+  (drift: Enter); W A S D and Space do nothing then (`RACE.soloKeys`). The best time is kept in
+  the browser. The track grows with the window, so a bigger window means a longer lap: each track, window size and number of laps has its own record.
 
 The cars always drive at the same speed (`PLAYER_SPEED` in `config.ts`); left and right
 turn them. Hold brake to drive at half speed (`BRAKE_SPEED`): half as fast makes the turn

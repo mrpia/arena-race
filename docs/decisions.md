@@ -740,3 +740,18 @@ cross each other, and a way to pick the track in the middle of the start screen 
 - Not checked: how the bridge feels to the kids at full speed (the test browser draws about 5
   frames per second), whether the ducking camera bothers anyone, and windows less than about 654
   px tall, where the bridge is narrower than the start lanes (`narrow-bridge`).
+
+## 32. Racing alone: only the arrow keys (2026-12-19)
+
+**Asked:** in one-player mode, only the arrow keys work; W A S D and Space do nothing.
+
+- Since step 7 both sides' keys steered the solo car. Now only player 2's keys do: arrows to
+  steer and brake, Enter to drift. The car is still the cat (player 1's car), steered with the
+  dog's keys. W is switched off too, along with A, S, D and Space.
+- `RACE.soloKeys` in `config.ts` says whose keys steer: 2 (the arrows) or 1 (W A S D).
+- Records stay comparable: the car and the track did not change, only which keys steer it.
+- Checked: typecheck; in the browser, a solo race in 2D shows "steer: Left Right, brake: Down,
+  drift: Enter" in the top bar; holding A and Space for 2 s left the car going straight, holding
+  Left turned it.
+- Not checked: the other views (nothing view-specific changed), and the two-player race (its code
+  path is unchanged).

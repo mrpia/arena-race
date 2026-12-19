@@ -45,11 +45,11 @@ let players: Player[] = [];
 let playerCount: 1 | 2 = RACE.firstPlayers;
 
 // A fresh start: cars at the start line, last race's skid marks gone.
-// Racing alone, player 1's car starts in the middle of the line and both sides' keys steer it.
+// Racing alone, player 1's car starts in the middle of the line, steered by the keys of RACE.soloKeys.
 function placeCarsAtStart(): void {
   players =
     playerCount === 1
-      ? [new Player(PLAYERS[0], { lane: 0.5, controls: PLAYERS.map((cfg) => cfg.controls) })]
+      ? [new Player(PLAYERS[0], { lane: 0.5, controls: [PLAYERS[RACE.soloKeys - 1].controls] })]
       : PLAYERS.map((cfg) => new Player(cfg));
   clearSkidMarks();
 }

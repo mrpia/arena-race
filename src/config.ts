@@ -161,8 +161,11 @@ export const RACE = {
   startText: 'START', // the button in the middle, before the race and again after it
   // Under it, a row to pick one or two players, shown as the players' emojis (🐱 or 🐱🐶). These texts
   // show when the mouse rests on a choice. With one player, player 1's car races alone against the
-  // clock, steered by either side's keys. The cars on the start line follow the choice.
+  // clock, steered by one player's keys (soloKeys). The cars on the start line follow the choice.
   playerTitles: { one: '1 Spieler', two: '2 Spieler' },
+  // Whose keys steer the car when racing alone: 2 = the arrows (drift: Enter), 1 = W A S D (drift:
+  // Space). The other player's keys do nothing then.
+  soloKeys: 2 as 1 | 2,
   firstPlayers: 2 as 1 | 2, // the choice the page opens with; a reload goes back to it
   // Above the start button on phones and tablets, where nobody can drive. Gone after the first key press.
   keyboardHint: '⌨️ Zum Fahren brauchst du eine Tastatur.',
