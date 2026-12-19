@@ -6,7 +6,7 @@ import { type Camera, OrthographicCamera, PerspectiveCamera, Vector3 } from 'thr
 import { carLayer } from './cars';
 import { ARENA, ARENA_MIN, BRIDGE, CAMERA, CAMERAS, type CameraName, PIXELS_PER_UNIT, SCENE, SPLIT_SCREEN, VIEW } from './config';
 import type { Player } from './player';
-import { ceilingAt } from './track';
+import { ceilingAt, trackSize } from './track';
 
 type View = (typeof CAMERAS)[CameraName];
 type RideAlong = Extract<View, { behind: number }>;
@@ -128,14 +128,16 @@ function follow(rider: Rider, car: Player, view: RideAlong, aspect: number, dt: 
   camera.lookAt(car.x + dx * view.lookAhead, car.z, car.y + dy * view.lookAhead);
 }
 
-// Fit the screen to a new window size and grow or shrink the arena to fill it.
+// Fit the screen to a new window size and grow or shrink the arena to fill it. A big track (TRACKS:
+// size) makes the arena that many times wider and higher; 2D and 3D then zoom out to show it all.
 export function fitToScreen(width: number, height: number): void {
   VIEW.width = width;
   VIEW.height = height;
   roomW = Math.max(1, width - 2 * FLOOR_SIDE);
   roomH = Math.max(1, height - FLOOR_TOP - FLOOR_BOTTOM);
-  ARENA.width = Math.max(ARENA_MIN.width, Math.floor(roomW / PIXELS_PER_UNIT));
-  ARENA.height = Math.max(ARENA_MIN.height, Math.floor(roomH / (PIXELS_PER_UNIT * ARENA_SQUASH)));
+  const size = trackSize();
+  ARENA.width = Math.round(size * Math.max(ARENA_MIN.width, Math.floor(roomW / PIXELS_PER_UNIT)));
+  ARENA.height = Math.round(size * Math.max(ARENA_MIN.height, Math.floor(roomH / (PIXELS_PER_UNIT * ARENA_SQUASH))));
   aim();
 }
 

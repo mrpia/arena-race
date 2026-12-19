@@ -1,8 +1,8 @@
 # Arena Race
 
 A race car game for one or two players on one keyboard: two cars race three laps round a
-track, or one races alone against the clock. Two tracks: a Formula 1 track, and a figure 8
-with a bridge. Watch from above, or ride along behind the car or in the driver's seat.
+track, or one races alone against the clock. Three tracks: a Formula 1 track, a figure 8
+with a bridge, and a big round twice the size of the window. Watch from above, or ride along behind the car or in the driver's seat.
 
 Play it at https://arena-race.mrpia.ch (you need a keyboard).
 
@@ -50,9 +50,12 @@ through the corner, about as tight as braking but faster, and leaves skid marks 
 asphalt (`DRIFT`, `SKID_MARKS`). Up isn't used yet.
 
 The track row under START shows a small map of each track in `TRACKS` in `config.ts`: the
-Formula 1 track (`f1`, the one the page opens with, `FIRST_TRACK`) and the figure 8 (`eight`). Each
-track runs through its points, given as fractions of the arena. Move them to build your own
-track: points close together make a tight corner. Off the track the cars drive at
+Formula 1 track (`f1`, the one the page opens with, `FIRST_TRACK`), the figure 8 (`eight`) and the
+big round (`big`). Each track runs through its points, given as fractions of the arena. Move them
+to build your own track: points close together make a tight corner. A track's `size` makes its
+arena bigger than the window: the big round has `size: 2`, twice as wide and twice as high, so a
+lap takes about 30 s instead of 11 (1280×800 window). The road and the cars keep their size; 2D
+and 3D zoom out to show the whole arena, so everything looks smaller there. Off the track the cars drive at
 `OFF_TRACK_SPEED`. What all tracks share (width, edge lines, kerbs, colors) is in `TRACK`.
 
 A third number in a point lifts the road off the floor there, in world units:

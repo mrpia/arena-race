@@ -135,6 +135,13 @@ is in world units.
   On the ramps and the bridge a car's middle gets 36 from the middle of the road; under the
   bridge, 44. Measured on the adult's card: 60 fps in all four views, two players, on grass and
   lava, with and without Chrome's Vulkan feature.
+- The big round (step 33, `size: 2`) at 1280×800: arena 1932×1304, lap about 8016 units, about
+  30 s flat out (29.6 to 30.6 s for a test car on autopilot, no braking needed); 618 middle points,
+  1103 tires. At 1024×600, 5887 units (about 23 s); at 1920×1080, 12060 (about 46 s). Building the
+  track (tire walls included) takes about 0.3 s, against 0.02 s for F1. Its floor picture is
+  capped by `SCENE.floorPixels`: sharpness about 1.5 at 1280×800 and 1.0 at 1920×1080, instead
+  of 2. On the adult's card, 60 fps in all four views on grass, lava and arcade without Vulkan;
+  with Vulkan the numbers jumped around (38 to 60, also on F1), so they say little.
 
 ## Traps we hit
 

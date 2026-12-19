@@ -53,11 +53,17 @@ export function getTrack(): Track {
 
 // The shape of any track in an arena of any size, without its walls (for the small maps of the tracks).
 export function trackShape(name: TrackName, width: number, height: number): TrackShape {
-  return buildShape(TRACKS[name].points, width, height);
+  return buildShape(TRACKS[name].points, width, height, trackSize(name));
 }
 
-function buildShape(points: TrackPoints, W: number, H: number): TrackShape {
-  const halfWidth = (TRACK.width * H) / 2;
+// How big the arena is for this track, compared to the window (TRACKS: size).
+export function trackSize(name: TrackName = picked): number {
+  return Math.max(1, TRACKS[name].size);
+}
+
+// The road is as wide as on a size-1 track: a bigger arena doesn't make it wider.
+function buildShape(points: TrackPoints, W: number, H: number, size: number): TrackShape {
+  const halfWidth = (TRACK.width * H) / size / 2;
   const corners = points.map(([fx, fy]) => ({ x: fx * W, y: fy * H }));
   const lifts = points.map((p) => Math.max(0, p[2] ?? 0));
   const spacing = halfWidth / 4;
@@ -89,7 +95,7 @@ function buildShape(points: TrackPoints, W: number, H: number): TrackShape {
 }
 
 function buildTrack(name: TrackName): Track {
-  const shape = buildShape(TRACKS[name].points, ARENA.width, ARENA.height);
+  const shape = buildShape(TRACKS[name].points, ARENA.width, ARENA.height, trackSize(name));
   const { middle } = shape;
   const along = [0];
   for (let i = 1; i < middle.length; i++) along.push(along[i - 1] + dist(middle[i - 1], middle[i]));

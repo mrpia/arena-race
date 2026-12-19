@@ -88,6 +88,10 @@ export const SCENE = {
   shadowSoftness: 2, // how blurry the edges of shadows are (0 = sharp)
   floorThickness: 40, // the floor is a slab this thick; its front side shows in the 3D view
   floorSharpness: 2, // pixels of floor picture per world unit: higher = sharper, but takes more memory (and time, on lava)
+  // The floor picture never has more pixels than this: a big arena (TRACKS: size) gets a less sharp
+  // floor instead of a long wait while it's painted. 6 million keeps size-1 tracks at full sharpness
+  // in windows up to 1920×1080.
+  floorPixels: 6_000_000,
   sky: '#8ecae6', // behind the arena in the views that ride along with the car
 };
 
@@ -221,10 +225,15 @@ export type TrackPoints = ([number, number] | [number, number, number])[];
 // on the figure 8. Between points of different heights the road climbs or drops smoothly, as a
 // ramp. Where a track crosses itself, lift one of the two roads above the cars (BRIDGE), or the
 // cars can jump across.
-// Every track keeps its own record, and moving a point starts a new one.
+// size: how big the arena is for this track, compared to the window. 1 = the arena fits the window
+// at the normal zoom (PIXELS_PER_UNIT); 2 = twice as wide and twice as high, so the lap is about
+// twice as long. Cars and the road keep their size; 2D and 3D zoom out to show the whole arena, so
+// everything looks smaller there. The riding views don't change.
+// Every track keeps its own record, and moving a point or changing the size starts a new one.
 export const TRACKS = {
   f1: {
     name: 'Formel 1',
+    size: 1,
     points: [
       [0.5, 0.867], // start/finish line
       [0.7, 0.867],
@@ -257,6 +266,7 @@ export const TRACKS = {
   },
   eight: {
     name: 'Die Acht mit Brücke',
+    size: 1,
     // A figure 8: the left loop turns left, the right loop turns right. The road from the bottom
     // left to the top right climbs onto a bridge over the other road.
     points: [
@@ -287,13 +297,57 @@ export const TRACKS = {
       [0.1, 0.81],
     ] as TrackPoints,
   },
+  big: {
+    name: 'Die grosse Runde',
+    // Twice as big as the window: a long way round with a hairpin finger on the right, S-bends
+    // along the top and a pocket in the middle.
+    size: 2,
+    points: [
+      [0.2, 0.9], // start/finish line
+      [0.3, 0.9],
+      [0.5, 0.9],
+      [0.7, 0.9],
+      [0.86, 0.89],
+      [0.93, 0.8], // up the right side
+      [0.93, 0.5],
+      [0.93, 0.2],
+      [0.9, 0.1],
+      [0.83, 0.09],
+      [0.79, 0.18], // the finger: down, round the hairpin and up again
+      [0.79, 0.6],
+      [0.75, 0.7],
+      [0.68, 0.7],
+      [0.65, 0.6],
+      [0.65, 0.25],
+      [0.6, 0.12],
+      [0.52, 0.1],
+      [0.45, 0.15], // S-bends along the top
+      [0.4, 0.24],
+      [0.33, 0.24],
+      [0.28, 0.14],
+      [0.2, 0.1],
+      [0.11, 0.11],
+      [0.07, 0.2], // down the left side
+      [0.07, 0.4],
+      [0.1, 0.5],
+      [0.2, 0.52], // the pocket in the middle
+      [0.35, 0.48],
+      [0.45, 0.52],
+      [0.48, 0.62],
+      [0.42, 0.7],
+      [0.25, 0.7],
+      [0.12, 0.72],
+      [0.08, 0.8],
+      [0.12, 0.89],
+    ] as TrackPoints,
+  },
 };
 export type TrackName = keyof typeof TRACKS;
 export const FIRST_TRACK: TrackName = 'f1'; // the track the page opens with
 
 // What every track has in common.
 export const TRACK = {
-  width: 0.16, // compared to the arena's height, so the track keeps its shape in every window size
+  width: 0.16, // compared to the arena's height at size 1 (see TRACKS), so the track keeps its shape in every window size
   edgeLine: 3, // thickness of the white lines along both edges, in world units
   kerb: 9, // width of the red and white kerbs, in world units
   kerbCorners: 2.5, // corners tighter than this many track widths get kerbs (0 = no kerbs)

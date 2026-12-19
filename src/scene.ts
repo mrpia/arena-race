@@ -130,7 +130,11 @@ function build(track: Track): void {
   floorSides.scale.set(W, T, H);
   floorSides.position.set(W / 2, -T / 2 - 0.5, H / 2); // just under the floor picture
 
-  const sharpness = Math.min(SCENE.floorSharpness, renderer.capabilities.maxTextureSize / Math.max(W, H));
+  const sharpness = Math.min(
+    SCENE.floorSharpness,
+    renderer.capabilities.maxTextureSize / Math.max(W, H),
+    Math.sqrt(SCENE.floorPixels / (W * H)),
+  );
   glowPicture.width = floorPicture.width = Math.round(W * sharpness);
   glowPicture.height = floorPicture.height = Math.round(H * sharpness);
   floorTexture.dispose(); // the pictures changed size, so the graphics card needs new ones

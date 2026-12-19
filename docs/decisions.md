@@ -755,3 +755,37 @@ cross each other, and a way to pick the track in the middle of the start screen 
   Left turned it.
 - Not checked: the other views (nothing view-specific changed), and the two-player race (its code
   path is unchanged).
+
+## 33. A bigger world: the big round (2026-12-19)
+
+**Asked:** longer tracks. Of four options (more laps, a twistier track in the same arena, a track
+crossing itself on bridges, a world bigger than the screen), the kids picked the bigger world, and
+for 2D and 3D the zoom out before a camera that follows the cars. Keep the two old tracks as they
+are.
+
+- Each track in `TRACKS` has a `size`. The arena is `size` times as wide and high as the window
+  gives (`fitToScreen` in `camera.ts`); the road stays as wide as on a size-1 track (`buildShape`
+  in `track.ts`), and so do the cars. 2D and 3D already zoom until the floor fits, so they show
+  the whole big arena with smaller cars; the riding views don't change.
+- The F1 track and the figure 8 have `size: 1` and stay exactly as they were: same arena, lap,
+  tires and record key.
+- A new track, `big`, "Die grosse Runde", with `size: 2`: up the right side, a hairpin finger, S
+  bends along the top, down the left side and a pocket in the middle. Its start line sits left of
+  the floor row under START, so the cars on it can be seen (`start-rows-cover-grid`). A lap is
+  about 30 s at 1280×800, so three laps take about a minute and a half.
+- Picking a track now fits the arena again (`chooseTrack` in `main.ts` calls `resize()`).
+- `SCENE.floorPixels` (6 million) caps the floor picture's pixels: without it, picking the big
+  round froze the game for 1 to 3 s while four times the pixels were painted. Size-1 tracks keep
+  full sharpness in windows up to 1920×1080. In the riding views the big round's floor is a
+  little blurrier.
+- Side effect: the lap grows with the window as on every track, but twice as much: about 23 s at
+  1024×600 and 46 s at 1920×1080.
+- Checked: typecheck; all four views at 1280×800, 2D and the driver's seat at 1024×600, the
+  driver's seat at 1920×1080 on the chess board; F1 and figure 8 unchanged (966×652, laps 2816 and
+  2751, 348 and 295 tires); a test car on autopilot for a lap in both lanes and the middle at
+  1280×800 and in both lanes at 1024×600 (no bounces, never off the asphalt); 60 fps in all views
+  on the adult's card on grass, lava and arcade.
+- Not checked: a leak test of the big round's tire walls (they look closed in 2D, and the autopilot
+  never touched them), how small the cars feel in 2D to the kids, and two players racing on it.
+- Open: a camera that follows the cars in 2D and 3D (`follow-camera`), and the pause when picking
+  the big round (`big-track-pause`).

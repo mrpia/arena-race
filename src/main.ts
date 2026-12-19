@@ -131,6 +131,7 @@ function chooseTrack(name: TrackName): void {
   if (name !== currentTrack()) {
     setTrack(name);
     quitRace();
+    resize(); // a track of another size (TRACKS: size) changes the arena
     placeCarsAtStart();
   }
   for (const c of trackChoices) c.choice.classList.toggle('chosen', c.name === name);

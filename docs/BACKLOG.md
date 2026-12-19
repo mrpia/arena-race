@@ -122,6 +122,20 @@ with "Error creating WebGL context", `main.ts` never runs, and the page shows on
 (tried by hiding WebGL from a test browser). A German message in `config.ts` saying the browser
 can't show 3D would be friendlier.
 
+## follow-camera
+
+A camera for 2D and 3D that follows the cars on a big track (`size` above 1 in `TRACKS`), instead
+of zooming out until the whole arena fits. Option 4b when the kids chose a bigger world (step 33);
+they started with the zoom. With two players it needs a choice: split screen in 2D too, or a zoom
+that keeps both cars on screen. The track map (`TRACK_MAP`) would then be useful in every view.
+
+## big-track-pause
+
+Known issue since step 33: picking the big round freezes the game for a moment while its floor
+picture is painted (on the adult's card: about 0.7 s on grass, up to 2.7 s on lava, against 0.5
+to 0.9 s for the F1 track). `SCENE.floorPixels` already keeps it down (about 1.0 to 1.6 s on grass
+without it). Lower `floorPixels` for a shorter pause and a blurrier floor.
+
 ## real-gpu-speed
 
 Measured on the adult's computer (AMD Radeon 780M): in the driver's seat 57 to 60 frames per
