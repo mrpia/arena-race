@@ -925,3 +925,25 @@ key goes down.
 - Not checked: how it feels on the real graphics card (the test browser draws a few frames per
   second), the 2D and 3D views during a race (nothing drawn changed), a floor with glow (no
   drawing changed), and whether 0.2 s feels right to the kids.
+
+
+## 38. Only smooth steering, slower: 0.3 s (2026-12-19)
+
+**Asked (by the adult):** the steering wheel takes 0.3 s instead of 0.2, and direct steering
+goes away completely.
+
+- The steering row under START is gone, and with it `STEERING_MODES`; `STEERING.time` in
+  `config.ts` is the one number left. Setting it to 0 still gives the old direct steering, as a
+  tweak, not as a choice in the game.
+- Records: the key now holds the steering time (`.steer0.3`) instead of the mode, so changing
+  the time starts new records by itself. Records made with 0.2 s in step 37
+  are no longer shown; old records from before step 37 stay saved under their keys, shown only
+  if the time goes back to 0.
+- Measured before committing: at 0.3 s the car takes 0.15 s longer to turn in. An autopilot that
+  keeps pressing until the nose points the right way weaves from side to side and loses a lot (F1
+  laps 14 to 16.5 s instead of 11.6, figure 8 hits doubled). One that steers by the wheel drives
+  almost as well as with 0.2 s (F1 12.3 s). Numbers in dev-notes.md.
+- Checked: typecheck; the rows under START, read from the page (players, view, track, floor); the test car and both
+  autopilots on all three tracks.
+- Not checked: how 0.3 s feels to the kids on the real graphics card, and a race in the browser
+  (only `player.ts` driving and the record key changed, no drawing).

@@ -112,15 +112,19 @@ is in world units.
 
 - Turning circle at full lock: normal radius 81 at speed 253; braking 40 at 127; drifting 41
   at 179 with the car 44° sideways; drifting and braking 21 at 89.
-- Smooth steering (step 37, 0.2 s ramp): holding right gives 1.5° after 0.05 s, 5.2° after 0.1 s,
-  19.5° after 0.2 s (direct: 9°, 18°, 36°). Letting go, the car turns 16.5° more before it runs
-  straight. Hold a key for any time and the car ends up turned exactly as far as with direct
-  steering, only 0.1 s later. An autopilot that presses keys on and off (look 70 ahead, deadband 4°,
-  brake above 30°) drove F1 laps in about 12.6 s smooth against 11.6 s direct, the figure 8 in
-  14.5 to 15.9 against 13.1 to 13.7, the big round 31.9 to 32.8 against 31.4, with a few fewer
-  tire hits on the figure 8 (12 to 14 against 14 to 16 in 60 s) and 0.2 s of grass in one run.
-  People steer smooth cars better than an on/off autopilot does, so take these times as an
-  upper bound, not as what the kids will drive.
+- Steering wheel (`STEERING.time`, step 38: 0.3 s): holding right turns the car 3.5° after 0.1 s,
+  13° after 0.2 s, 28.5° after 0.3 s (time 0, the old steering: 18°, 36°, 54°). Hold a key for any
+  time and the car ends up turned as far as with time 0, only half the time later (0.15 s).
+- Autopilot lap times per steering time, 60 s per track in lanes 0.2, 0.5 and 0.8 (look 70 ahead,
+  brake above 30° off). How it presses the keys matters a lot:
+  - On and off by the angle alone (deadband 4°): F1 11.6 s at time 0, 12.6 at 0.2, 14 to 16.5 at
+    0.3; figure 8 13.1 to 13.7, 14.5 to 15.9, 21 to 24 (tire hits in 60 s: 14 to 16, 12 to 14, 28
+    to 31); big round 31.4, 32 to 33, 44 to 49. With 0.3 s it weaves from side to side.
+  - Pressing toward the wheel it wants (wanted lock = angle off / 15°, held while the wheel is
+    more than 0.1 from it, otherwise let go): F1 12.0 at 0.2, 12.3 to 12.4 at 0.3; figure 8 13.6
+    to 14.2 and 13.8 to 14.8 (10 to 11 and 15 hits); big round 32.2 for both.
+  So 0.3 s is easy to drive for someone who steers by the wheel, and wobbly for someone who keeps
+  pressing until the nose points the right way.
 - Tightest corners on the middle line: hairpin and chicane entry about 45, the top-left corner
   51. At full speed you only get round them on the outside line; brake or drift to follow
   the middle.

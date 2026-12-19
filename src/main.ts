@@ -10,16 +10,13 @@ import {
   PAUSE,
   PLAYERS,
   RACE,
-  STEERING,
-  STEERING_MODES,
-  type SteeringName,
   TRACKS,
   type TrackName,
   VIEW,
   VIEW_KEYS,
 } from './config';
 import { endFrame, heldKeys, initInput, wasPressed } from './input';
-import { currentSteering, Player, separate, setSteering } from './player';
+import { Player, separate } from './player';
 import { fitToScreen, followCars, setCamera } from './camera';
 import { setFloor } from './floors';
 import {
@@ -153,24 +150,6 @@ function chooseFloor(name: FloorName): void {
 }
 chooseFloor(FLOOR);
 
-// The way of steering: a row beside the player row, with every way in STEERING_MODES. Like the number
-// of players, picking another one after a race takes the result off the screen (its record belongs
-// to the other way) and puts the cars back on the start line.
-const steeringChoices = (Object.keys(STEERING_MODES) as SteeringName[]).map((name) => ({
-  name,
-  choice: choiceButton(STEERING_MODES[name].emoji, STEERING_MODES[name].name, () => chooseSteering(name)),
-}));
-document.querySelector<HTMLDivElement>('#steering-choices')!.append(...steeringChoices.map((c) => c.choice));
-function chooseSteering(name: SteeringName): void {
-  if (name !== currentSteering()) {
-    setSteering(name);
-    quitRace();
-    placeCarsAtStart();
-  }
-  for (const c of steeringChoices) c.choice.classList.toggle('chosen', c.name === name);
-}
-chooseSteering(STEERING);
-
 // The GitHub icon at the top: the game's code, in a new tab so a race isn't lost.
 const githubLink = document.querySelector<HTMLAnchorElement>('#github')!;
 githubLink.href = GITHUB.url;
@@ -213,7 +192,7 @@ quitButton.addEventListener('click', () => {
 });
 
 // During a race the pause button is at the top; before and after it, the start button with the
-// player, view, track, floor and steering rows under it, and the GitHub icon.
+// player, view, track and floor rows under it, and the GitHub icon.
 function showRacing(racing: boolean): void {
   startArea.hidden = racing;
   githubLink.hidden = racing;
@@ -222,7 +201,7 @@ function showRacing(racing: boolean): void {
 }
 
 // The start button in the middle: puts the cars at the start line and begins the countdown.
-// It comes back after each race, with the same number of players, view, track, floor and steering.
+// It comes back after each race, with the same number of players, view, track and floor.
 const startArea = document.querySelector<HTMLDivElement>('#start-area')!;
 const startButton = document.querySelector<HTMLButtonElement>('#start')!;
 startButton.textContent = RACE.startText;

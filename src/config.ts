@@ -104,19 +104,14 @@ export const DRIFT = {
   turnSpeed: 250, // degrees per second while drifting (TURN_SPEED is the normal one)
 };
 
-// How the steering works, picked in a row under START (emoji in the row, name when the mouse rests
-// on it). Holding left or right turns a steering wheel, and the car turns as far as the wheel is
-// turned: TURN_SPEED (or DRIFT.turnSpeed) at full lock, half that at half lock.
-//   time: seconds the wheel takes from straight to full lock, and back to straight when you let go.
-//         Short taps then make small corrections. 0 = the car turns at full speed the moment the
-//         key goes down, and stops turning the moment it comes up (how every car drove until step 37).
-// Racing alone, every way of steering keeps its own record.
-export const STEERING_MODES = {
-  smooth: { emoji: '🌊', name: 'Lenkung: sanft', time: 0.2 },
-  direct: { emoji: '⚡', name: 'Lenkung: direkt', time: 0 },
+// Holding left or right turns a steering wheel, and the car turns as far as the wheel is turned:
+// TURN_SPEED (or DRIFT.turnSpeed) at full lock, half that at half lock. Short taps make small corrections.
+export const STEERING = {
+  // Seconds the wheel takes from straight to full lock, and back to straight when you let go.
+  // 0 = the car turns at full speed the moment the key goes down and stops the moment it comes up,
+  // as every car drove until step 37. Racing alone, every time here keeps its own record.
+  time: 0.3,
 };
-export type SteeringName = keyof typeof STEERING_MODES;
-export const STEERING: SteeringName = 'smooth'; // the way of steering the page opens with
 
 // Black marks the back wheels leave on the asphalt while drifting.
 export const SKID_MARKS = {
@@ -137,7 +132,7 @@ export const CAR = {
   helmetSize: 0.45, // the driver's helmet, compared to the car's width
   // Where the wheels sit, measured from the middle as a share of half the car's length.
   axles: { front: 0.55, back: 0.6 },
-  // The front wheels turn with the steering wheel (STEERING_MODES). Only a look: the turning circle
+  // The front wheels turn with the steering wheel (STEERING). Only a look: the turning circle
   // stays TURN_SPEED's.
   steer: {
     angle: 25, // degrees the front wheels turn at full lock

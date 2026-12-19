@@ -29,8 +29,8 @@ In `Player.update` in `player.ts`:
   quickly the brake and the grass slow it (full effect in about a quarter of a second), and how
   much it slides sideways. At full lock the car always drives about 15° sideways; drifting,
   about 44°.
-- Since step 37 the keys turn a steering wheel (`STEERING_MODES`): 🌊 smooth takes 0.2 s to full
-  lock and back, ⚡ direct is on or off as before. At full lock the car turns 180°/s, at any speed.
+- Since step 37 the keys turn a steering wheel: 0.3 s to full lock and back since step 38
+  (`STEERING.time`). At full lock the car turns 180°/s, at any speed.
 - `separate()` only pushes the two cars apart. Their speed doesn't change, so they slide along
   each other instead of bumping.
 - Any touch of a tire, even a graze, means 0.3 s of sliding back (`TIRES.bounceTime`), at the end
