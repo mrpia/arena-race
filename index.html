@@ -45,14 +45,15 @@
         font: bold 22px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
       }
       #keyboard-hint[hidden] { display: none; }
-      /* Under the start button: a row each for the number of players, the view, the track and the floor. Out of
-         the flow, so the start button stays where it was and doesn't run into the winner's line
-         above it. max-content: positioned from the middle of a narrow button, the rows would
-         otherwise only get half its width. */
+      /* Under the start button: rows for the number of players and the steering (side by side, so a
+         short window still has room for all of them), the view, the track and the floor. Out of the flow, so the start button stays where it was and doesn't run
+         into the winner's line above it. max-content: positioned from the middle of a narrow
+         button, the rows would otherwise only get half its width. */
       #start-choices {
         position: absolute; top: calc(100% + 18px); left: 50%; transform: translateX(-50%);
         display: flex; flex-direction: column; align-items: center; gap: 10px; width: max-content;
       }
+      .choice-pair { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
       /* A row too long for the window (the floors, on a phone) wraps onto a second line. */
       .choice-row {
         display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
@@ -101,7 +102,10 @@
       <p id="keyboard-hint" hidden></p>
       <button id="start" class="start" type="button"></button>
       <div id="start-choices">
-        <div id="player-choices" class="choice-row"></div>
+        <div class="choice-pair">
+          <div id="player-choices" class="choice-row"></div>
+          <div id="steering-choices" class="choice-row"></div>
+        </div>
         <div id="view-choices" class="choice-row"></div>
         <div id="track-choices" class="choice-row"></div>
         <div id="floor-choices" class="choice-row"></div>

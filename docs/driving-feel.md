@@ -29,7 +29,8 @@ In `Player.update` in `player.ts`:
   quickly the brake and the grass slow it (full effect in about a quarter of a second), and how
   much it slides sideways. At full lock the car always drives about 15° sideways; drifting,
   about 44°.
-- Steering is on or off: 180°/s from the moment the key goes down, at any speed.
+- Since step 37 the keys turn a steering wheel (`STEERING_MODES`): 🌊 smooth takes 0.2 s to full
+  lock and back, ⚡ direct is on or off as before. At full lock the car turns 180°/s, at any speed.
 - `separate()` only pushes the two cars apart. Their speed doesn't change, so they slide along
   each other instead of bumping.
 - Any touch of a tire, even a graze, means 0.3 s of sliding back (`TIRES.bounceTime`), at the end
@@ -49,8 +50,6 @@ Driving, the balance between the players and the records all stay the same.
 
 ## Ideas that change how the car drives
 
-- **Steering ramp**: steering builds up over about 0.15 s and lets go the same way. A tap makes
-  a small correction; it can also feel slow to react.
 - **Soft grazes**: the bounce lasts longer the harder the car hits, so a graze costs little.
 - **Split grip**: forward speed and sideways slide get a number each. Then the car can pick up
   speed slowly after a crash, the grass can slow it gently, and normal turns can slide less,

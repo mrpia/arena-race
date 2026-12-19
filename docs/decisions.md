@@ -891,3 +891,37 @@ track since step 34.
   round; lava and arcade (glow) in every view.
 - Not checked: flickering of thin lines while driving (only still screenshots), weaker computers,
   and what the kids think of the new glow.
+
+
+## 37. Smooth steering (2026-12-19)
+
+**Asked (by the adult):** steering that builds up gradually and feels more like a real car,
+especially in the views that ride along with the car; it should be the default, and the old
+steering should stay selectable. The problem: the car swings round at full speed the moment the
+key goes down.
+
+- Said before building: "realistic" was taken to mean a steering wheel that turns over time, not
+  a turning speed that depends on the car's speed (that would take away the brake's job, see
+  `driving-feel.md`). Steering that changes with the view would change how the car drives when
+  J or K is pressed in the middle of a solo race, and records would mix both ways of steering.
+- Of three options (smooth steering in the riding views only, a separate steering row for every
+  view, or only a smoother camera), the kids picked the separate row: 🌊 sanft and ⚡ direkt,
+  beside the player row, with sanft as the default (`STEERING`). It counts in every view and
+  for both players alike.
+- Defaults, not choices: the wheel takes 0.2 s from straight to full lock and the same back
+  (`STEERING_MODES.smooth.time`), at a steady pace; the car turns as far as the wheel is turned.
+  The drift turns faster through the same wheel. Direct steering (`time` 0) drives exactly as
+  before. The front wheels of the 3D car now follow the steering wheel.
+- Records: every way of steering keeps its own. Direct steering keeps the old keys, so old
+  records stay; smooth starts new ones. Like the player row, picking another way after a race
+  takes the result off the screen.
+- The row sits beside the player row, not under the floors: as a fifth row it went off the
+  bottom of a 900×600 window.
+- Checked: typecheck; a test car holding right then letting go in both ways (numbers in
+  dev-notes.md); an autopilot for 60 s on each track in three lanes and both ways: every track
+  drivable, about a second slower per F1 lap with smooth steering, a few fewer tire hits; the row
+  at 1280×800 and 900×600; a solo race in 🚗 and 👀 with smooth steering (front wheels turned,
+  record saved under its own key).
+- Not checked: how it feels on the real graphics card (the test browser draws a few frames per
+  second), the 2D and 3D views during a race (nothing drawn changed), a floor with glow (no
+  drawing changed), and whether 0.2 s feels right to the kids.

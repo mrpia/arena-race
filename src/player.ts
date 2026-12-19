@@ -11,6 +11,9 @@ import {
   PLAYER_SPEED,
   type PlayerConfig,
   SKID_MARKS,
+  STEERING,
+  STEERING_MODES,
+  type SteeringName,
   TIRES,
   TURN_SPEED,
   WRONG_WAY,
@@ -21,6 +24,15 @@ import { followRoad, getTrack, lapPosition, onTrack, type RoadSpot, startSpot, t
 
 type Spot = { x: number; y: number; z: number };
 type Spot2D = { x: number; y: number };
+
+// How the cars steer (STEERING_MODES): picked in the row under START, the same for every car.
+let steering: SteeringName = STEERING;
+export function setSteering(name: SteeringName): void {
+  steering = name;
+}
+export function currentSteering(): SteeringName {
+  return steering;
+}
 
 export interface PlayerOptions {
   lane?: number; // where across the start line to start, instead of the player's own lane
@@ -40,8 +52,11 @@ export class Player {
   raised = false;
   z = 0; // how high the car is above the floor
   slope = { x: 0, y: 0 }; // which way the road under the car climbs, and how steeply (RoadSpot in track.ts)
-  // Which way the 3D car's front wheels point (cars.ts): -1 = all the way left, 1 = all the way right.
-  // It follows the steering keys, swinging over in about CAR.steer.time.
+  // How far the steering wheel is turned: -1 = full lock left, 1 = full lock right. It follows the
+  // steering keys, as quickly as the way of steering allows (STEERING_MODES).
+  steering = 0;
+  // Which way the 3D car's front wheels point (cars.ts), on the same scale. It follows the steering
+  // wheel, swinging over in about CAR.steer.time.
   wheelTurn = 0;
   // How far the 3D car's body leans on its springs, in degrees (cars.ts, CAR.lean): `roll` toward
   // the car's right side (out of a left turn), `dip` with the nose down (below 0 = nose up).
@@ -118,11 +133,15 @@ export class Player {
     const drifting = this.held('drift');
     const asphalt = this.raised || onTrack(this.x, this.y);
 
-    // Left and right turn the car; while drifting the nose swings round faster.
+    // Left and right turn the steering wheel, and the car turns as far as the wheel is turned.
+    // While drifting the nose swings round faster.
     const steer = (this.held('right') ? 1 : 0) - (this.held('left') ? 1 : 0);
+    const { time } = STEERING_MODES[steering];
+    const step = time > 0 ? dt / time : Infinity; // how far the wheel can turn in this step
+    this.steering += Math.max(-step, Math.min(step, steer - this.steering));
     const turnSpeed = drifting ? DRIFT.turnSpeed : TURN_SPEED;
-    this.angle += steer * ((turnSpeed * Math.PI) / 180) * dt;
-    this.wheelTurn += (steer - this.wheelTurn) * (1 - Math.exp(-dt / CAR.steer.time));
+    this.angle += this.steering * ((turnSpeed * Math.PI) / 180) * dt;
+    this.wheelTurn += (this.steering - this.wheelTurn) * (1 - Math.exp(-dt / CAR.steer.time));
 
     // There's no gas pedal: the car always drives at PLAYER_SPEED, unless it's braking or on the grass.
     // What counts for the grass is the spot under the middle of the car.
@@ -191,7 +210,7 @@ export class Player {
     this.vy = 0;
     this.bouncing = 0;
     this.railSlack = 0;
-    this.wheelTurn = 0;
+    this.steering = this.wheelTurn = 0;
     this.roll = this.rollSpeed = this.dip = this.dipSpeed = 0;
     this.lastWheels = null; // no skid mark across to the new spot
     this.wrongWay = 0;

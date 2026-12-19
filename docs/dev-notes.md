@@ -112,6 +112,15 @@ is in world units.
 
 - Turning circle at full lock: normal radius 81 at speed 253; braking 40 at 127; drifting 41
   at 179 with the car 44° sideways; drifting and braking 21 at 89.
+- Smooth steering (step 37, 0.2 s ramp): holding right gives 1.5° after 0.05 s, 5.2° after 0.1 s,
+  19.5° after 0.2 s (direct: 9°, 18°, 36°). Letting go, the car turns 16.5° more before it runs
+  straight. Hold a key for any time and the car ends up turned exactly as far as with direct
+  steering, only 0.1 s later. An autopilot that presses keys on and off (look 70 ahead, deadband 4°,
+  brake above 30°) drove F1 laps in about 12.6 s smooth against 11.6 s direct, the figure 8 in
+  14.5 to 15.9 against 13.1 to 13.7, the big round 31.9 to 32.8 against 31.4, with a few fewer
+  tire hits on the figure 8 (12 to 14 against 14 to 16 in 60 s) and 0.2 s of grass in one run.
+  People steer smooth cars better than an on/off autopilot does, so take these times as an
+  upper bound, not as what the kids will drive.
 - Tightest corners on the middle line: hairpin and chicane entry about 45, the top-left corner
   51. At full speed you only get round them on the outside line; brake or drift to follow
   the middle.

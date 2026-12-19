@@ -23,8 +23,8 @@ npm run dev        # opens http://localhost:5173
 | Player 2 | ← → | ↓ | Enter |
 
 Under the **START** button in the middle of the screen, pick 🐱 to race alone or 🐱🐶 for two
-players; the cars on the start line follow the choice. The rows below pick the view, the track
-and the floor. The page opens with two players
+players; the cars on the start line follow the choice. Beside it, pick how the cars steer:
+🌊 smooth or ⚡ direct (more below). The rows below pick the view, the track and the floor. The page opens with two players
 (`RACE.firstPlayers`). Then click **START**. After the countdown (3, 2, 1, LOS!) the cars drive
 off; before that they can't move. `COUNTDOWN` in `config.ts` sets the texts and times. The lap
 each player is on shows next to their name. A lap only counts if you drove the whole way round,
@@ -44,10 +44,14 @@ toward the time. Texts and the key are in `PAUSE` in `config.ts`.
 - **🐱🐶, two players:** the first car to drive 3 laps wins (`RACE.laps`).
 - **🐱, one player:** player 1's car races alone against the clock, steered with the arrow keys
   (drift: Enter); W A S D and Space do nothing then (`RACE.soloKeys`). The best time is kept in
-  the browser. The track grows with the window, so a bigger window means a longer lap: each track, window size and number of laps has its own record.
+  the browser. The track grows with the window, so a bigger window means a longer lap: each track, window size, number of laps and way of steering has its own record.
 
 The cars always drive at the same speed (`PLAYER_SPEED` in `config.ts`); left and right
-turn them. Hold brake to drive at half speed (`BRAKE_SPEED`): half as fast makes the turn
+turn them. With 🌊 smooth steering (the one the page opens with, `STEERING`), holding left or right
+turns a steering wheel little by little, 0.2 s from straight to full lock, and it swings back the
+same way when you let go; the car turns as far as the wheel is turned, so a short tap is a small
+correction. With ⚡ direct steering the car turns at full speed the moment the key goes down, as
+before step 37. Both are in `STEERING_MODES`, and the same for both players. Hold brake to drive at half speed (`BRAKE_SPEED`): half as fast makes the turn
 twice as tight. Hold drift while steering and the tires lose grip: the car slides sideways
 through the corner, about as tight as braking but faster, and leaves skid marks on the
 asphalt (`DRIFT`, `SKID_MARKS`). Up isn't used yet.
@@ -101,9 +105,9 @@ example prompts for two-player games in general are in arena-starter's
 
 - `src/config.ts` – players, emojis, colors, speed, keys, camera views, tracks, floors. Start here.
 - `src/race.ts` – how far the race has got (start button, countdown, racing, finished), counting laps and picking the winner.
-- `src/player.ts` – driving, steering, braking, drifting, driving up ramps, bouncing off tires, walls and railings, bumping into each other.
+- `src/player.ts` – driving, steering (and which way of steering is picked), braking, drifting, driving up ramps, bouncing off tires, walls and railings, bumping into each other.
 - `src/skidmarks.ts` – the skid marks drifting cars leave behind.
-- `src/records.ts` – the best one-player time per track, kept in the browser.
+- `src/records.ts` – the best one-player time per track and way of steering, kept in the browser.
 - `src/track.ts` – the picked track's shape: a smooth loop through its points with a height at every spot, whether a spot is on the asphalt, where each car is on its own road, and where the tire walls and the walls along ramps and under bridges go.
 - `src/scene.ts` – the 3D scene: the floor, the ramps and bridges, the tire walls, the skid marks, the sun and its shadows.
 - `src/cars.ts` – what a car looks like in 3D, with a white helmet for the driver, tipped with the road on a ramp.
@@ -112,7 +116,7 @@ example prompts for two-player games in general are in arena-starter's
 - `src/floors/` – one file per floor, `track.ts` with the shapes of the race track (kerbs, edges, asphalt, start line), and `index.ts` with the list of floors. The floors draw flat shapes (no pictures: `shapes.ts` has the shared ones) that `scene.ts` lays on the floor, and the track lies on top of them, so every edge stays sharp in every view.
 - `src/cssColor.ts` – turns colors from `config.ts` into colors three.js understands.
 - `src/input.ts` – keyboard state: `isDown()` for holding, `wasPressed()` for single taps.
-- `src/main.ts` – canvas setup, the start button with the rows for players, view, track and floor under it, the GitHub link, the pause button and menu, and the game loop.
+- `src/main.ts` – canvas setup, the start button with the rows for players, steering, view, track and floor under it, the GitHub link, the pause button and menu, and the game loop.
 - `index.html` – the page: the two canvases, the buttons, the pause menu and all the styles.
 
 Under START, below the players, a row picks the view: looking straight down (2D), a tilted

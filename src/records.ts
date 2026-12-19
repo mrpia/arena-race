@@ -1,8 +1,11 @@
 // The best time for racing alone, kept in this browser.
 // The track grows with the window, so a bigger window means a longer lap and a slower time.
 // That's why every window size keeps its own record, and so does every number of laps and
-// every track shape: a new track starts a new record.
+// every track shape: a new track starts a new record. Every way of steering keeps its own too
+// (STEERING_MODES); records from before step 37 were all driven with direct steering, so 'direct'
+// keeps the old keys.
 import { ARENA, RACE, TRACKS } from './config';
+import { currentSteering } from './player';
 import { currentTrack } from './track';
 
 // A short code for the picked track, which changes whenever its points change.
@@ -14,7 +17,8 @@ function trackCode(): string {
 
 // The prefix is the game's old name. Keep it: a new prefix would lose every saved record.
 function key(): string {
-  return `arena-starter.record.${ARENA.width}x${ARENA.height}.${RACE.laps}laps.${trackCode()}`;
+  const steering = currentSteering() === 'direct' ? '' : `.${currentSteering()}`;
+  return `arena-starter.record.${ARENA.width}x${ARENA.height}.${RACE.laps}laps.${trackCode()}${steering}`;
 }
 
 // Reading storage can fail (private windows, blocked site data); then there's just no record.
