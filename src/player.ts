@@ -13,6 +13,7 @@ import {
   SKID_MARKS,
   TIRES,
   TURN_SPEED,
+  WRONG_WAY,
 } from './config';
 import { isDown } from './input';
 import { addSkidMark } from './skidmarks';
@@ -51,6 +52,8 @@ export class Player {
   // Stretches of track driven through in order (see race.ts). Cars start just behind the
   // start/finish line, so crossing it for the first time brings this to 0: the first lap begins.
   sectorsPassed = -1;
+  // Seconds the car has pointed the wrong way round the track without a break (WRONG_WAY).
+  wrongWay = 0;
   private lastWheels: [Spot, Spot] | null = null; // where the back wheels were, while leaving skid marks
   // The car's own road: the middle point of the track it's at, followed step by step (followRoad in
   // track.ts), on the track it was found on. Where a track crosses itself, that keeps a car under
@@ -154,6 +157,45 @@ export class Player {
     this.findRoad();
     this.leaveSkidMarks(drifting && asphalt);
     this.leanBody(oldVx, oldVy, dt);
+    this.watchDirection(dt);
+  }
+
+  // Pointing the wrong way round the track: after WRONG_WAY.grace the sign shows, and if the car
+  // still points the wrong way WRONG_WAY.time later, it's turned round. It goes by the nose, not by
+  // where the car slides: sliding back off the tires doesn't count, but standing turned round does.
+  private watchDirection(dt: number): void {
+    const road = this.road;
+    if (!road) return;
+    const along = Math.cos(this.angle) * road.direction.dx + Math.sin(this.angle) * road.direction.dy;
+    const wrong = along < Math.cos((WRONG_WAY.angle * Math.PI) / 180);
+    this.wrongWay = wrong ? this.wrongWay + dt : 0;
+    if (this.wrongWay >= WRONG_WAY.grace + WRONG_WAY.time) this.turnRound(road);
+  }
+
+  // The number on the wrong-way sign (3, 2, 1), or null while there's no sign.
+  wrongWayCountdown(): number | null {
+    if (this.wrongWay < WRONG_WAY.grace) return null;
+    return Math.max(1, Math.ceil(WRONG_WAY.grace + WRONG_WAY.time - this.wrongWay));
+  }
+
+  // Put the car in the middle of its own road, right beside where it is, pointing the way the track
+  // runs, standing still. Its own road: a car under a bridge stays under it (followRoad).
+  private turnRound(road: RoadSpot): void {
+    const { middle } = getTrack();
+    const a = middle[road.index];
+    const b = middle[(road.index + 1) % middle.length];
+    this.x = a.x + (b.x - a.x) * road.t;
+    this.y = a.y + (b.y - a.y) * road.t;
+    this.angle = Math.atan2(road.direction.dy, road.direction.dx);
+    this.vx = 0;
+    this.vy = 0;
+    this.bouncing = 0;
+    this.railSlack = 0;
+    this.wheelTurn = 0;
+    this.roll = this.rollSpeed = this.dip = this.dipSpeed = 0;
+    this.lastWheels = null; // no skid mark across to the new spot
+    this.wrongWay = 0;
+    this.findRoad();
   }
 
   // The body leans against how the car's speed changed in this step, like a real car on its

@@ -210,6 +210,17 @@ export const COUNTDOWN = {
   },
 };
 
+// Driving the wrong way round the track: a big sign on the player's part of the screen counts down.
+// Turn round in time and it goes away; otherwise the car is put back in the middle of the road,
+// pointing the right way, standing still.
+export const WRONG_WAY = {
+  angle: 100, // the nose points more than this many degrees away from the way the track runs
+  grace: 0.3, // seconds before the sign shows, so a nose swinging round in a drift doesn't make it flash
+  time: 3, // seconds the sign counts down before the car is turned round
+  text: '⛔ Falsche Richtung!',
+  color: '#ff6b6b',
+};
+
 // A track's points: [x, y], or [x, y, height] to lift the road off the floor there (see TRACKS).
 export type TrackPoints = ([number, number] | [number, number, number])[];
 

@@ -1,9 +1,9 @@
 // Everything drawn flat on top of the 3D scene: names, laps, keys, stopwatch, countdown and results.
 // It has its own see-through canvas over the scene's canvas, and works in screen pixels.
 import { screenParts } from './camera';
-import { ARENA, COLORS, type Controls, COUNTDOWN, RACE, TRACK_MAP, type TrackName, VIEW } from './config';
+import { ARENA, COLORS, type Controls, COUNTDOWN, RACE, TRACK_MAP, type TrackName, VIEW, WRONG_WAY } from './config';
 import type { Player } from './player';
-import { countdownSign, lapsDone, raceTime, raceWinners, soloResult } from './race';
+import { carsCanDrive, countdownSign, lapsDone, raceTime, raceWinners, soloResult } from './race';
 import { bestTime } from './records';
 import { getTrack, raisedStretches, type Track, trackShape, type TrackShape } from './track';
 
@@ -268,15 +268,24 @@ function drawCountdown(ctx: CanvasRenderingContext2D, sign: { text: string; age:
   ctx.restore();
 }
 
-// Big outlined text across the middle of the screen, shrunk to fit narrow windows.
-function drawBigText(ctx: CanvasRenderingContext2D, text: string, color: string, y: number, maxSize: number): void {
+// Big outlined text, centered on x (the middle of the screen unless given), shrunk to fit in
+// `room` pixels (most of the screen's width unless given).
+function drawBigText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  color: string,
+  y: number,
+  maxSize: number,
+  x = VIEW.width / 2,
+  room = VIEW.width * 0.9,
+): void {
   const font = (size: number) => `bold ${Math.round(size)}px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
   let size = Math.min(VIEW.height * 0.12, maxSize);
   ctx.save();
   ctx.font = font(size);
   const width = ctx.measureText(text).width;
-  if (width > VIEW.width * 0.9) {
-    size *= (VIEW.width * 0.9) / width;
+  if (width > room) {
+    size *= room / width;
     ctx.font = font(size);
   }
   ctx.textAlign = 'center';
@@ -284,10 +293,29 @@ function drawBigText(ctx: CanvasRenderingContext2D, text: string, color: string,
   ctx.lineJoin = 'round';
   ctx.lineWidth = size / 8;
   ctx.strokeStyle = COUNTDOWN.colors.outline;
-  ctx.strokeText(text, VIEW.width / 2, y);
+  ctx.strokeText(text, x, y);
   ctx.fillStyle = color;
-  ctx.fillText(text, VIEW.width / 2, y);
+  ctx.fillText(text, x, y);
   ctx.restore();
+}
+
+// The wrong-way sign (WRONG_WAY) of each car pointing the wrong way, with its countdown under it,
+// on that player's part of the screen: their half in split screen; looking at the whole arena
+// with two cars, their side (player 1 left, as their name); racing alone, the middle.
+function drawWrongWay(ctx: CanvasRenderingContext2D, players: Player[]): void {
+  const parts = screenParts(players.length);
+  players.forEach((p, i) => {
+    const count = p.wrongWayCountdown();
+    if (count === null) return;
+    let [x, room] = [VIEW.width / 2, VIEW.width];
+    if (parts.length > 1) [x, room] = [parts[i].x + parts[i].width / 2, parts[i].width];
+    else if (players.length > 1) [x, room] = [VIEW.width * (i === 0 ? 0.25 : 0.75), VIEW.width / 2];
+    const y = VIEW.height * 0.32;
+    const textSize = Math.min(VIEW.height * 0.12, 56);
+    const numberSize = Math.min(VIEW.height * 0.12, 96);
+    drawBigText(ctx, WRONG_WAY.text, WRONG_WAY.color, y, 56, x, room * 0.9);
+    drawBigText(ctx, String(count), WRONG_WAY.color, y + (textSize + numberSize) / 2 + 24, 96, x, room * 0.9);
+  });
 }
 
 // After the race, above the start button: "🐱 Player 1 gewinnt!" in the winner's color,
@@ -316,6 +344,7 @@ export function renderHud(ctx: CanvasRenderingContext2D, players: Player[], debu
   drawHud(ctx, players, debug);
   ctx.restore();
   if (screenParts(players.length).length > 1) drawTrackMap(ctx, players);
+  if (carsCanDrive()) drawWrongWay(ctx, players);
   const sign = countdownSign();
   if (sign) drawCountdown(ctx, sign);
   const winners = raceWinners();

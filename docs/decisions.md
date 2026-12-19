@@ -818,3 +818,37 @@ or a picture? Make it sharper, and faster if possible.
   onto step 33, also the big round on grass and lava (one reading of 55, the rest 59 to 60).
 - Not checked: other floors (the track shapes don't depend on the floor), and older computers
   (school laptops: the adult says they're fairly modern).
+
+## 35. Wrong way: a sign, then turned round (2026-12-19)
+
+**Asked:** stop a car driving the wrong way round the track: a warning sign, and after 3 seconds
+the car is put back in the middle of the track, pointing the right way. Built in a worktree, as
+two other sessions were working on other things.
+
+- The kids picked a big sign on the player's own part of the screen (over a small one next to the
+  name, or one floating above the car, which you can't see from the driver's seat), and a car
+  that keeps driving during the 3 seconds (over one stopped on the spot): turn round yourself
+  and the sign goes away, so driving the wrong way only costs time.
+- Defaults, not choices: "the wrong way" goes by the nose, not by where the car slides. It's wrong
+  when the nose points more than 100° away from the way its own road runs (`WRONG_WAY.angle`).
+  Sliding back off the tires doesn't count; standing turned round after a crash does. The sign
+  waits 0.3 s (`WRONG_WAY.grace`) so a nose swinging round in a drift doesn't make it flash, then
+  counts 3, 2, 1 (`WRONG_WAY.time`). The car is put on the middle line right beside where it is,
+  standing still, so it neither gains nor loses ground; it speeds up again as at the start.
+  It's its own road (`followRoad`), so a car under the bridge stays under it and one on the
+  bridge stays on it. No skid mark is drawn across to the new spot.
+- Where the sign goes: in split screen the middle of the player's half; looking at the whole
+  arena with two cars, the player's side (player 1 left, like the names); racing alone, the
+  middle. It only shows while the cars can drive, so not during a pause, the countdown after one,
+  or the result. `drawBigText` in `hud.ts` now takes where to center and how much room there is.
+- Records stay comparable: a car driving the right way never gets the sign.
+- Checked: typecheck; a test car on autopilot for 60 s on each track (F1, figure 8, big round),
+  looking 3, 6 and 12 points ahead: 3 to 5 laps each, the sign never came up. A car turned round on
+  the F1 straight: sign at 0.3 s, 3, 2, 1, put back at 3.3 s in the middle (0 off the middle line,
+  0° off the track), standing still. On the figure 8, turned round under the bridge and on top of it
+  just before the reset: put back at height 0 under it and 46 on it, and still on that road 2 s
+  later. In the browser: the sign with two players in 2D (one car), 3D (the other car), 🚗 and 👀
+  (both, split screen), and racing alone in 👀.
+- Not checked: a floor with glow (only the HUD changed), real drifting by the kids through the
+  hairpins (the autopilot doesn't drift), and how it feels on the real graphics card.
+

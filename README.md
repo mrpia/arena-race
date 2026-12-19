@@ -28,7 +28,10 @@ and the floor. The page opens with two players
 (`RACE.firstPlayers`). Then click **START**. After the countdown (3, 2, 1, LOS!) the cars drive
 off; before that they can't move. `COUNTDOWN` in `config.ts` sets the texts and times. The lap
 each player is on shows next to their name. A lap only counts if you drove the whole way round,
-not back and forth over the line. After the race the start button comes back with the same
+not back and forth over the line. Point the wrong way round the track and a big sign shows on
+your part of the screen, "⛔ Falsche Richtung!", counting 3, 2, 1. Turn round in time and it goes
+away; otherwise your car is put back in the middle of the road, pointing the right way, standing
+still (`WRONG_WAY` in `config.ts`). After the race the start button comes back with the same
 choices. On phones and tablets a line above it says you need a keyboard (`RACE.keyboardHint`);
 it goes away at the first key press.
 
