@@ -160,6 +160,11 @@ is in world units.
   `PCFShadowMap`. Soft edges come from `shadow.radius` (`SCENE.shadowSoftness`).
 - three.js light is physical: a surface facing the light shows its own color when the light adds
   up to π. `scene.ts` splits π between the sky (ambient) and the sun, by `SCENE.shadowDarkness`.
+- Flat shapes lying in the same plane (the floor, and the track's layers on it) flicker through
+  each other in the riding views: white and grey stripes all over the road in step 34, even with
+  `polygonOffset` 2 steps apart per layer. The track is drawn instead without a depth test, in a
+  fixed order (`renderOrder`: floor -10, then each layer of the track), and everything after it
+  is checked against the floor. Anything new lying flat on the floor needs a place in that order.
 - When the floor picture changes size (window resized), the old texture must be `dispose()`d,
   or the graphics card keeps the old size.
 - Painting the floor picture again every frame (lava before step 19) cost about 8 fps on the

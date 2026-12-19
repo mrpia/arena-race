@@ -1,4 +1,4 @@
-// The 3D scene: the floor with the track painted on it, the ramps and bridges, the tire walls, the
+// The 3D scene: the floor with the track lying on it, the ramps and bridges, the tire walls, the
 // cars, the skid marks, and the sun that throws the shadows. camera.ts says where the scene is seen from, and which part
 // of the screen each camera fills.
 // A spot (x, y) on the floor is (x, 0, y) in the scene; height above the floor is the scene's y axis.
@@ -32,6 +32,7 @@ import { buildCar, placeCar } from './cars';
 import { ARENA, BRIDGE, COLORS, type PlayerConfig, SCENE, SKID_MARKS, TIRES, TRACK, VIEW } from './config';
 import { cssColor } from './cssColor';
 import { currentFloor, floorPulse, floorWall, paintFloor, paintFloorGlow } from './floors';
+import { trackLayers } from './floors/track';
 import type { Player } from './player';
 import { skidMarks } from './skidmarks';
 import { ceilingAt, edgeSpots, getTrack, overRoad, raisedStretches, type Track } from './track';
@@ -55,7 +56,7 @@ sun.shadow.normalBias = 0.3;
 sun.shadow.camera.layers.enableAll(); // every car's driver and windshield throws a shadow, even when a camera leaves them out
 scene.add(sky, sun, sun.target);
 
-// The floor: a slab, with the floor picture (floor plus track) laid on top.
+// The floor: a slab, with the floor picture laid on top.
 const floorPicture = document.createElement('canvas');
 const floorBrush = floorPicture.getContext('2d')!;
 const floorTexture = new CanvasTexture(floorPicture);
@@ -104,7 +105,7 @@ scene.add(marks);
 // concrete walls stand on both sides of the road underneath. The ones cars bump into are in track.ts.
 const bridges = new Group();
 scene.add(bridges);
-// Drawn a little in front of the floor, so the floor picture doesn't flicker through where a ramp starts.
+// Drawn a little in front of the floor, so the floor doesn't flicker through where a ramp starts.
 const roadPaint = new MeshLambertMaterial({
   vertexColors: true,
   side: DoubleSide,
@@ -114,6 +115,17 @@ const roadPaint = new MeshLambertMaterial({
 });
 const railingPaint = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
 const concrete = new MeshLambertMaterial({ color: BRIDGE.colors.sides, side: DoubleSide });
+
+// The track on the floor (floors/track.ts), as flat shapes lying exactly on the floor picture: their
+// edges stay sharp however close the camera gets, where a picture would get blurry. Shapes lying in
+// the same flat plane flicker through each other wherever the graphics card can't tell which is in
+// front, even nudged apart (tried in step 34). So the floor is drawn first, then each layer of the
+// track on top of it in turn, without checking what's in front. Everything else comes after and is
+// checked against the floor, which lies at the same height as the track.
+floorTop.renderOrder = -10;
+const trackOnFloor = new Group();
+scene.add(trackOnFloor);
+const trackPaint = new MeshLambertMaterial({ vertexColors: true, depthTest: false, depthWrite: false });
 
 const cars = new Map<PlayerConfig, Group>();
 
@@ -155,6 +167,7 @@ function build(track: Track): void {
   });
   tires.castShadow = tires.receiveShadow = true;
   scene.add(tires);
+  buildTrackOnFloor(track);
   buildBridges(track);
 
   // The sun shines from SCENE.sunFrom, SCENE.sunHeight above the floor. Its shadows cover the whole arena.
@@ -229,6 +242,41 @@ class Shapes {
     mesh.castShadow = mesh.receiveShadow = true;
     return mesh;
   }
+}
+
+function buildTrackOnFloor(track: Track): void {
+  for (const old of trackOnFloor.children) (old as Mesh).geometry.dispose();
+  trackOnFloor.clear();
+  trackLayers(track).forEach((shapes, layer) => {
+    const corners: number[] = [];
+    const colors: number[] = [];
+    for (const { color, corners: spots } of shapes) {
+      const c = new Color(color);
+      // A fan of triangles from the first corner: fine for shapes without dents. The corners go
+      // round in the order that makes the triangles face up, whichever way the shape winds.
+      let turn = 0;
+      spots.forEach((p, k) => {
+        const q = spots[(k + 1) % spots.length];
+        turn += p.x * q.y - q.x * p.y;
+      });
+      for (let k = 1; k + 1 < spots.length; k++) {
+        const [p1, p2] = turn > 0 ? [spots[k + 1], spots[k]] : [spots[k], spots[k + 1]];
+        for (const p of [spots[0], p1, p2]) {
+          corners.push(p.x, 0, p.y);
+          colors.push(c.r, c.g, c.b);
+        }
+      }
+    }
+    if (corners.length === 0) return;
+    const shape = new BufferGeometry();
+    shape.setAttribute('position', new Float32BufferAttribute(corners, 3));
+    shape.setAttribute('color', new Float32BufferAttribute(colors, 3));
+    shape.setAttribute('normal', new Float32BufferAttribute(corners.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); // facing up
+    const mesh = new Mesh(shape, trackPaint);
+    mesh.renderOrder = -9 + layer; // after the floor, and after the layers below it
+    mesh.receiveShadow = true; // flat on the floor, so it throws no shadow
+    trackOnFloor.add(mesh);
+  });
 }
 
 function buildBridges(track: Track): void {

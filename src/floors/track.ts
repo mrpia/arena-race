@@ -1,58 +1,63 @@
-// The race track, painted on top of whichever floor is picked. Its shape comes from track.ts.
-// The tire walls stand on the floor in 3D (scene.ts); only the floor under them is painted here.
-// Ramps and bridges are 3D too (scene.ts): only the road lying on the floor is painted.
+// The race track lying on the floor, as flat shapes in world units: kerbs, white edges, asphalt, the
+// start/finish line, and the floor under each tire. scene.ts turns them into 3D shapes lying just on
+// top of the floor picture, so their edges stay sharp however close the camera gets (step 34).
+// The tire walls stand on the floor in 3D (scene.ts), and so do ramps and bridges: only the road
+// lying on the floor is here. Its shape comes from track.ts.
 import { TIRES, TRACK } from '../config';
-import { getTrack, isRaised, type Track, trackDirection, type TrackPoint } from '../track';
-import { floorEllipse, floorPolygon } from './shapes';
+import { isRaised, type Track, trackDirection, type TrackPoint } from '../track';
 
-export function paintTrack(ctx: CanvasRenderingContext2D): void {
-  const track = getTrack();
-  const { middle, halfWidth, tires } = track;
-  paintUnderTires(ctx, tires);
-  const colors = TRACK.colors;
-
-  paintKerbs(ctx, track);
-
-  // A white layer goes first and is a little wider than the asphalt, so it peeks out as the edge lines.
-  ctx.fillStyle = colors.edge;
-  paintBand(ctx, track, halfWidth);
-  ctx.fillStyle = colors.asphalt;
-  paintBand(ctx, track, halfWidth - TRACK.edgeLine);
-
-  paintStartLine(ctx, middle[0], halfWidth);
+// A flat shape with no dents (any two of its corners can be joined by a line inside it).
+export interface FlatShape {
+  color: string;
+  corners: TrackPoint[];
 }
 
-// Fill everything up to `r` away from the middle of the track on the floor, in the current fill color.
-// Strips between neighboring points give clean, straight edges. Circles on every point fill in
-// the inside of tight bends, where the strips fold over themselves.
-function paintBand(ctx: CanvasRenderingContext2D, track: Track, r: number): void {
+// The shapes in layers, bottom first: each layer lies on top of the ones before it.
+export function trackLayers(track: Track): FlatShape[][] {
+  const { middle, halfWidth, tires } = track;
+  const colors = TRACK.colors;
+  return [
+    [...underTires(tires), ...kerbs(track)],
+    // The white layer is a little wider than the asphalt on top of it, so it peeks out as the edge lines.
+    band(track, halfWidth, colors.edge),
+    band(track, halfWidth - TRACK.edgeLine, colors.asphalt),
+    startLine(middle[0], halfWidth),
+  ];
+}
+
+// The corners of a circle with this many steps round it.
+function circle(x: number, y: number, r: number, steps: number): TrackPoint[] {
+  return [...Array(steps).keys()].map((i) => {
+    const angle = (i / steps) * Math.PI * 2;
+    return { x: x + Math.cos(angle) * r, y: y + Math.sin(angle) * r };
+  });
+}
+
+// Everything up to `r` away from the middle of the track on the floor. Strips between neighboring
+// points give clean, straight edges. Circles on every point fill in the inside of tight bends,
+// where the strips fold over themselves.
+function band(track: Track, r: number, color: string): FlatShape[] {
   const { middle, heights } = track;
   const n = middle.length;
-  ctx.beginPath();
+  const shapes: FlatShape[] = [];
   middle.forEach((p, i) => {
-    if (heights[i] === 0) floorEllipse(ctx, p.x, p.y, r, r, 16);
+    if (heights[i] === 0) shapes.push({ color, corners: circle(p.x, p.y, r, 24) });
   });
-  ctx.fill();
-
-  ctx.beginPath();
   for (let i = 0; i < n; i++) {
     if (isRaised(track, i)) continue;
     const a = middle[i];
     const b = middle[(i + 1) % n];
     const dirA = trackDirection(i);
     const dirB = trackDirection(i + 1);
-    floorPolygon(ctx, [offset(a, dirA, 0, -r), offset(b, dirB, 0, -r), offset(b, dirB, 0, r), offset(a, dirA, 0, r)]);
+    shapes.push({ color, corners: [offset(a, dirA, 0, -r), offset(b, dirB, 0, -r), offset(b, dirB, 0, r), offset(a, dirA, 0, r)] });
   }
-  ctx.fill();
+  return shapes;
 }
 
 // The floor under each tire, which you see through the hole in the middle.
-function paintUnderTires(ctx: CanvasRenderingContext2D, tires: TrackPoint[]): void {
+function underTires(tires: TrackPoint[]): FlatShape[] {
   const r = TIRES.radius * 0.6;
-  ctx.fillStyle = TIRES.colors.inside;
-  ctx.beginPath();
-  for (const t of tires) floorEllipse(ctx, t.x, t.y, r, r, 10);
-  ctx.fill();
+  return tires.map((t) => ({ color: TIRES.colors.inside, corners: circle(t.x, t.y, r, 10) }));
 }
 
 // A point `forward` along the track and `side` to its right, starting from p.
@@ -61,13 +66,13 @@ function offset(p: TrackPoint, dir: { dx: number; dy: number }, forward: number,
 }
 
 // Red and white kerbs along both edges, wherever the track bends sharply on the floor.
-function paintKerbs(ctx: CanvasRenderingContext2D, track: Track): void {
+function kerbs(track: Track): FlatShape[] {
   const { middle, halfWidth } = track;
   const n = middle.length;
   const tightest = TRACK.kerbCorners * 2 * halfWidth; // bends with a radius smaller than this get kerbs
   const inside = halfWidth - TRACK.edgeLine; // tucked under the edge line, so there's no gap
   const outside = halfWidth + TRACK.kerb;
-  const stripes: TrackPoint[][][] = [[], []]; // one list per color
+  const shapes: FlatShape[] = [];
 
   // Which points sit in a sharp bend: compare the direction a little before and a little after.
   const bend = middle.map((a, i) => {
@@ -89,36 +94,28 @@ function paintKerbs(ctx: CanvasRenderingContext2D, track: Track): void {
     const b = middle[(i + 1) % n];
     const dirA = trackDirection(i);
     const dirB = trackDirection(i + 1);
-    const color = stripes[i % 2];
-    // Right edge, then left edge in the opposite order, so all stripes wind the same way and fill cleanly.
-    color.push([offset(a, dirA, 0, inside), offset(a, dirA, 0, outside), offset(b, dirB, 0, outside), offset(b, dirB, 0, inside)]);
-    color.push([offset(b, dirB, 0, -inside), offset(b, dirB, 0, -outside), offset(a, dirA, 0, -outside), offset(a, dirA, 0, -inside)]);
+    const color = TRACK.colors.kerb[i % 2];
+    shapes.push({ color, corners: [offset(a, dirA, 0, inside), offset(a, dirA, 0, outside), offset(b, dirB, 0, outside), offset(b, dirB, 0, inside)] });
+    shapes.push({ color, corners: [offset(b, dirB, 0, -inside), offset(b, dirB, 0, -outside), offset(a, dirA, 0, -outside), offset(a, dirA, 0, -inside)] });
   }
-
-  stripes.forEach((polygons, c) => {
-    ctx.fillStyle = TRACK.colors.kerb[c];
-    ctx.beginPath();
-    for (const polygon of polygons) floorPolygon(ctx, polygon);
-    ctx.fill();
-  });
+  return shapes;
 }
 
 // A checkered band straight across the track, two squares deep.
-function paintStartLine(ctx: CanvasRenderingContext2D, p: TrackPoint, halfWidth: number): void {
+function startLine(p: TrackPoint, halfWidth: number): FlatShape[] {
   const dir = trackDirection(0);
   const across = 8;
   const size = (2 * halfWidth) / across;
-  TRACK.colors.checker.forEach((color, c) => {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    for (let row = 0; row < 2; row++) {
-      for (let col = 0; col < across; col++) {
-        if ((row + col) % 2 !== c) continue;
-        const f = (row - 1) * size;
-        const s = -halfWidth + col * size;
-        floorPolygon(ctx, [offset(p, dir, f, s), offset(p, dir, f + size, s), offset(p, dir, f + size, s + size), offset(p, dir, f, s + size)]);
-      }
+  const shapes: FlatShape[] = [];
+  for (let row = 0; row < 2; row++) {
+    for (let col = 0; col < across; col++) {
+      const f = (row - 1) * size;
+      const s = -halfWidth + col * size;
+      shapes.push({
+        color: TRACK.colors.checker[(row + col) % 2],
+        corners: [offset(p, dir, f, s), offset(p, dir, f + size, s), offset(p, dir, f + size, s + size), offset(p, dir, f, s + size)],
+      });
     }
-    ctx.fill();
-  });
+  }
+  return shapes;
 }

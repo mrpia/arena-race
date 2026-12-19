@@ -1,7 +1,8 @@
 // The race track's shape, in world units. TRACKS in config.ts lists the points the middle of each
 // track runs through; this file turns the picked one into a smooth loop and answers "is this spot on
-// the track?", "how high is the road here?" and "where are the walls?". floors/track.ts paints the
-// part of the road that lies on the floor; scene.ts builds the parts lifted off it (ramps, bridges).
+// the track?", "how high is the road here?" and "where are the walls?". floors/track.ts gives the
+// shapes of the part of the road that lies on the floor; scene.ts builds them in 3D, and the parts
+// lifted off it (ramps, bridges).
 import { ARENA, BRIDGE, CAR, FIRST_TRACK, TIRES, TRACK, TRACKS, type TrackName, type TrackPoints } from './config';
 
 export interface TrackPoint {

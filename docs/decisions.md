@@ -789,3 +789,32 @@ are.
   never touched them), how small the cars feel in 2D to the kids, and two players racing on it.
 - Open: a camera that follows the cars in 2D and 3D (`follow-camera`), and the pause when picking
   the big round (`big-track-pause`).
+
+## 34. The track as shapes, sharp up close (2026-12-19)
+
+**Asked (the adult):** the floor looks blurry, especially riding along with the car. Is it shapes
+or a picture? Make it sharper, and faster if possible.
+
+- Until now the floor and the track were one picture, 2 pixels per world unit, laid on two
+  triangles. Seen from the driver's seat, one world unit of floor near the car covers about 17
+  screen pixels, so the picture was stretched about 8 times: blurry edges. A sharper picture can't
+  fix that (the graphics card can't hold one that big), and step 18 found 4 pixels per unit
+  only a little crisper.
+- The track on the floor (kerbs, white edges, asphalt, start line, the floor inside each tire) is
+  now flat 3D shapes, built once per track like the bridges. Their edges stay sharp in every
+  view. The floors themselves (grass, lava, ...) are still a picture and still blurry up close.
+- Faster: no. The floor was already cheap (two triangles and one picture). The track adds about
+  15 000 triangles on the F1 track at 1280×720; the tire walls have about 109 000. 60 fps before,
+  60 fps after.
+- The shapes and the floor lie in the same plane, which made them flicker through each other
+  (stripes all over the road). They are now drawn in a fixed order instead (see dev-notes.md).
+- Colors, sizes and shapes are the same as before (`TRACK` and `TIRES` in `config.ts`).
+- On the big round (step 33), where `SCENE.floorPixels` makes the floor picture blurrier, the
+  track now stays as sharp as on the other tracks; only the floor around it is blurrier.
+- Checked: typecheck; in the test browser 2D on grass, the figure 8 on lava in 3D (the road under
+  the bridge hidden, lava's glow hidden under the road, the bridge's shadow on the road), 🚗 at
+  the ramp and 👀 in split screen (sharp edges, no flicker). On the adult's card 60 fps in all
+  four views, one and two players, F1 on grass and lava, the figure 8 on lava; after rebasing
+  onto step 33, also the big round on grass and lava (one reading of 55, the rest 59 to 60).
+- Not checked: other floors (the track shapes don't depend on the floor), and older computers
+  (school laptops: the adult says they're fairly modern).

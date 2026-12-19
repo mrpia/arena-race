@@ -2,7 +2,7 @@
 // this folder; its sizes and colors live in config.ts. To add a floor: add it to FLOORS in
 // config.ts, write its painter in a new file here, and add it to FLOOR_LOOKS below.
 // Painters draw in world units onto a picture that scene.ts lays on top of the floor.
-// The race track (track.ts in this folder) is painted on top of every floor.
+// The race track (track.ts in this folder) lies on top of every floor, as 3D shapes (scene.ts).
 import { ARCADE, BRICKS, CHESS, FLOOR, type FloorName, GRASS, ICE, LAVA, MOON, STREET, TREASURE_MAP, WOOD } from '../config';
 import { paintArcade } from './arcade';
 import { paintBricks } from './bricks';
@@ -13,7 +13,6 @@ import { lavaPulse, paintLava, paintLavaGlow } from './lava';
 import { paintTreasureMap } from './map';
 import { paintMoon } from './moon';
 import { paintStreet } from './street';
-import { paintTrack } from './track';
 import { paintWood } from './wood';
 
 // Starts at the config value; the floor picker changes it.
@@ -59,24 +58,19 @@ export function floorPulse(seconds: number): number {
   return FLOOR_LOOKS[floor].glow?.pulse(seconds) ?? 1;
 }
 
-// Paint the floor and the track on top of it. The canvas must already be scaled to world units.
+// Paint the floor. The track lies on top of it (scene.ts). The canvas must already be scaled to world units.
 export function paintFloor(ctx: CanvasRenderingContext2D, W: number, H: number): void {
-  ctx.save(); // so the floor's glow and see-through settings don't spill onto the track
+  ctx.save(); // so the floor's glow and see-through settings don't stay switched on
   FLOOR_LOOKS[floor].paint(ctx, W, H);
   ctx.restore();
-  paintTrack(ctx);
 }
 
-// Paint what glows on black, with the track cut out: the track lies on top of the glow.
+// Paint what glows on black. The track lies on top of the glow and hides it.
 // Floors without a glow stay all black. The canvas must already be scaled to world units.
 export function paintFloorGlow(ctx: CanvasRenderingContext2D, W: number, H: number): void {
   ctx.save();
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, W, H);
   FLOOR_LOOKS[floor].glow?.paint(ctx, W, H);
-  ctx.restore();
-  ctx.save();
-  ctx.globalCompositeOperation = 'destination-out'; // whatever the track paints is cut out instead
-  paintTrack(ctx);
   ctx.restore();
 }

@@ -106,7 +106,7 @@ example prompts for two-player games in general are in arena-starter's
 - `src/cars.ts` – what a car looks like in 3D, with a white helmet for the driver, tipped with the road on a ramp.
 - `src/camera.ts` – the 2D and 3D cameras, aimed and zoomed so the floor fits the window, the cameras riding along with each car (ducking under bridges), and the split screen.
 - `src/hud.ts` – names, laps, keys, stopwatch, countdown, results and the track map in split screen, drawn flat on top of the scene, and the small maps in the track row.
-- `src/floors/` – one file per floor, `track.ts` that paints the race track on top of every floor, and `index.ts` with the list of floors. They paint a picture that `scene.ts` lays on the floor.
+- `src/floors/` – one file per floor, `track.ts` with the shapes of the race track (kerbs, edges, asphalt, start line), and `index.ts` with the list of floors. The floors paint a picture that `scene.ts` lays on the floor; the track lies on top of it as flat 3D shapes, so its edges stay sharp in every view.
 - `src/cssColor.ts` – turns colors from `config.ts` into colors three.js understands.
 - `src/input.ts` – keyboard state: `isDown()` for holding, `wasPressed()` for single taps.
 - `src/main.ts` – canvas setup, the start button with the rows for players, view, track and floor under it, the GitHub link, the pause button and menu, and the game loop.
