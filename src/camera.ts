@@ -211,7 +211,11 @@ function aim(): void {
     else far = mid;
   }
   const b = onScreen(far);
-  deep.near = Math.max(1, far - reach);
+  // Everything to see lies within reach / 2 of the middle (plus the slab and what stands on the
+  // floor, far less than reach / 10). The closer near is to that, the finer the depth steps: with
+  // near at 1, far away they grew to almost a world unit, and the slab's sides flickered through
+  // the floor in stripes.
+  deep.near = Math.max(1, far - 0.6 * reach);
   deep.far = far + reach;
   deep.setViewOffset(VIEW.width, VIEW.height, VIEW.width / 2 + b.x - roomX, VIEW.height / 2 - b.y - roomY, VIEW.width, VIEW.height);
   deep.updateProjectionMatrix();

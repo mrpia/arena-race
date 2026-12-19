@@ -69,7 +69,11 @@ const floorDepth = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new M
 floorDepth.renderOrder = -3000;
 const floorTop = new Group();
 const sidePaint = new MeshBasicMaterial(); // the floor's color in FLOOR_LOOKS, untouched by light
-const floorSides = new Mesh(new BoxGeometry(1, 1, 1), sidePaint);
+// The slab without its top face: that one lies just under the floor, hidden by floorDepth, and far
+// away the graphics card can't always tell which of the two is in front (brown stripes, step 39).
+const slab = new BoxGeometry(1, 1, 1);
+slab.groups = slab.groups.filter((g) => g.materialIndex !== 2); // the faces: +x, -x, +y (top), -y, +z, -z
+const floorSides = new Mesh(slab, Array(6).fill(sidePaint)); // a list of paints, or three.js ignores the groups
 scene.add(floorDepth, floorTop, floorSides);
 // What glows (lava's cracks) is drawn untouched by light, and made to throb with these paints' color.
 let glowPaints: MeshBasicMaterial[] = [];

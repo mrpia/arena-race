@@ -947,3 +947,22 @@ goes away completely.
   autopilots on all three tracks.
 - Not checked: how 0.3 s feels to the kids on the real graphics card, and a race in the browser
   (only `player.ts` driving and the record key changed, no drawing).
+
+## 39. Fix: brown stripes over the floor in 3D (2026-12-19)
+
+**Asked (by the adult):** in the 3D view the whole floor was covered in brown horizontal stripes,
+the road looked brown, 2D was fine.
+
+- Cause: the slab under the floor has its top face 0.5 below the floor, hidden behind the invisible
+  `floorDepth` plane. The 3D camera's `near` was meant to sit just in front of the arena
+  (`distance - reach`), but the camera is closer than `reach`, so it fell to 1. With near at 1 the
+  depth steps far away grow to almost a world unit (about 0.7 at 3500 units), so the graphics card
+  couldn't tell the slab's top from the floor and drew it on top in stripes. Worst on the big
+  track (bigger arena, farther away).
+- `camera.ts`: near is now `distance - 0.6 × reach` (everything lies within half of reach from the
+  middle): about 700 instead of 1 on the big track.
+- `scene.ts`: the slab is drawn without its top face, so nothing lies just under the floor any
+  more. That also covers the riding views, whose near has to stay at 1.
+- Checked: typecheck; screenshots on the big track in 2D, 3D (grass and lava), 🚗 and 👀: the faint
+  stripes that the test browser showed at the far edge in 3D before the fix are gone.
+- Not checked: on the adult's graphics card, where the stripes covered the whole floor.

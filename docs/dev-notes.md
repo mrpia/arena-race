@@ -187,6 +187,10 @@ is in world units.
 - Floor shapes have no depth test, so the invisible plane `floorDepth` writes the floor's depth for
   everything drawn after it. Without it, the slab's sides and anything below the floor would show
   through.
+- Depth steps grow with distance squared over `near`. Anything a few tenths of a unit from the
+  floor (skid marks, the slab, which is why it has no top face) flickers far away if `near` is 1.
+  The 3D camera keeps `near` just in front of the arena; in step 39 a clamp had left it at 1 and
+  the slab's top showed through the whole floor in brown stripes.
 - Thin floor lines (1 world unit) have no blurrier far-away versions as a picture had (mipmaps): far
   away in the riding views they may flicker while driving. Not seen in still screenshots (step 36).
 - During a session another project's dev server took over port 5199 after ours stopped, and a
