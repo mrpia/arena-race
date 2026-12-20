@@ -3,6 +3,7 @@
 // That's why every window size keeps its own record, and so does every number of laps and
 // every track shape: a new track starts a new record. So does every steering time (STEERING.time).
 // Records from before step 37 were all driven with steering time 0, which keeps the old keys.
+// Since step 41 the turbo (TURBO) makes laps faster, so its records end in ".turbo".
 import { ARENA, RACE, STEERING, TRACKS } from './config';
 import { currentTrack } from './track';
 
@@ -16,7 +17,7 @@ function trackCode(): string {
 // The prefix is the game's old name. Keep it: a new prefix would lose every saved record.
 function key(): string {
   const steering = STEERING.time > 0 ? `.steer${STEERING.time}` : '';
-  return `arena-starter.record.${ARENA.width}x${ARENA.height}.${RACE.laps}laps.${trackCode()}${steering}`;
+  return `arena-starter.record.${ARENA.width}x${ARENA.height}.${RACE.laps}laps.${trackCode()}${steering}.turbo`;
 }
 
 // Reading storage can fail (private windows, blocked site data); then there's just no record.

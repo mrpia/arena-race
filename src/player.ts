@@ -13,6 +13,7 @@ import {
   SKID_MARKS,
   STEERING,
   TIRES,
+  TURBO,
   TURN_SPEED,
   WRONG_WAY,
 } from './config';
@@ -58,6 +59,12 @@ export class Player {
   sectorsPassed = -1;
   // Seconds the car has pointed the wrong way round the track without a break (WRONG_WAY).
   wrongWay = 0;
+  // The turbo (TURBO): seconds of real sliding in the drift going on now, and seconds left of the
+  // turbo fired at the end of the last one, with which of TURBO.levels it is.
+  driftCharge = 0;
+  turbo = 0;
+  turboLevel = 0;
+  private wasDrifting = false;
   private lastWheels: [Spot, Spot] | null = null; // where the back wheels were, while leaving skid marks
   // The car's own road: the middle point of the track it's at, followed step by step (followRoad in
   // track.ts), on the track it was found on. Where a track crosses itself, that keeps a car under
@@ -137,6 +144,7 @@ export class Player {
     let speed = PLAYER_SPEED;
     if (!asphalt) speed *= OFF_TRACK_SPEED;
     if (this.held('brake')) speed *= BRAKE_SPEED;
+    if (this.turbo > 0) speed *= TURBO.speed;
 
     if (this.bouncing > 0) {
       // Just hit the tires: slide back and slow down, then drive again.
@@ -164,8 +172,37 @@ export class Player {
     this.stayInArena();
     this.findRoad();
     this.leaveSkidMarks(drifting && asphalt);
+    this.chargeTurbo(drifting, asphalt, dt);
     this.leanBody(oldVx, oldVy, dt);
     this.watchDirection(dt);
+  }
+
+  // While the car really slides on the asphalt, the drift charges a turbo; letting go of the drift
+  // key fires it. Pressing drift again ends a turbo, and so does bouncing off the tires, which also
+  // loses the charge.
+  private chargeTurbo(drifting: boolean, asphalt: boolean, dt: number): void {
+    if (this.bouncing > 0) this.driftCharge = this.turbo = 0;
+    if (drifting) {
+      if (!this.wasDrifting) this.turbo = 0;
+      if (asphalt && this.slideAngle() >= TURBO.slide) this.driftCharge += dt;
+    } else {
+      if (this.wasDrifting) {
+        const level = this.driftLevel();
+        if (level >= 0) [this.turbo, this.turboLevel] = [TURBO.levels[level].time, level];
+      }
+      this.driftCharge = 0;
+      this.turbo = Math.max(0, this.turbo - dt);
+    }
+    this.wasDrifting = drifting;
+  }
+
+  // Which of TURBO.levels the drift going on now has charged, or -1 for none yet.
+  driftLevel(): number {
+    let level = -1;
+    TURBO.levels.forEach((l, i) => {
+      if (this.driftCharge >= l.drift) level = i;
+    });
+    return level;
   }
 
   // Pointing the wrong way round the track: after WRONG_WAY.grace the sign shows, and if the car
@@ -202,6 +239,7 @@ export class Player {
     this.steering = this.wheelTurn = 0;
     this.roll = this.rollSpeed = this.dip = this.dipSpeed = 0;
     this.lastWheels = null; // no skid mark across to the new spot
+    this.driftCharge = this.turbo = 0;
     this.wrongWay = 0;
     this.findRoad();
   }

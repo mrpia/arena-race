@@ -45,7 +45,7 @@ toward the time. Texts and the key are in `PAUSE` in `config.ts`.
 - **🐱, one player:** player 1's car races alone against the clock, steered with the arrow keys
   (drift: Enter); W A S D and Space do nothing then (`RACE.soloKeys`). The best time is kept in
   the browser. The track grows with the window, so a bigger window means a longer lap: each track, window size and number of laps has its own record, and so does each steering time
-  (`STEERING.time`).
+  (`STEERING.time`). Records from before the turbo (step 41) are kept apart from the new ones.
 
 The cars always drive at the same speed (`PLAYER_SPEED` in `config.ts`); left and right
 turn a steering wheel little by little, 0.3 s from straight to full lock (`STEERING.time`), and
@@ -53,7 +53,11 @@ it swings back the same way when you let go. The car turns as far as the wheel i
 short tap is a small correction; start turning a little before the corner. Hold brake to drive at
 half speed (`BRAKE_SPEED`): half as fast makes the turn twice as tight. Hold drift while steering and the tires lose grip: the car slides sideways
 through the corner, about as tight as braking but faster, and leaves skid marks on the
-asphalt (`DRIFT`, `SKID_MARKS`). Up isn't used yet.
+asphalt (`DRIFT`, `SKID_MARKS`). The longer a drift really slides, the bigger the turbo it charges:
+sparks fly from the back wheels, yellow, then orange, then red. Let go of drift and the turbo fires
+for 1, 1.5 or 2 s at 1.4 times the speed, with a flame out of the back and "Turbo!",
+"Super-Turbo!" or "Mega-Turbo!" on the screen. Drifting again or hitting the tires ends it
+(`TURBO`). Up isn't used yet.
 
 The track row under START shows a small map of each track in `TRACKS` in `config.ts`: the
 Formula 1 track (`f1`, the one the page opens with, `FIRST_TRACK`), the figure 8 (`eight`), the

@@ -999,3 +999,33 @@ many small ones, at `size: 2` to start with.
 - Not checked: fps on the adult's card, two players racing, and how it feels to the kids at full
   speed.
 
+
+## 41. A turbo after a drift, in three sizes (2026-12-20)
+
+**Asked:** a short turbo after a drift, 1 to 2 seconds. In backlog as `turbo` since step 6.
+
+- Said before building: a drift that doesn't really slide must not count, or tapping drift on a
+  straight gives a free turbo; faster means a wider turning circle (113 instead of 81), so a turbo
+  fired just before the next corner can end in the tires; solo records stop being comparable;
+  braking through a corner loses a bit more against drifting.
+- Of three ways to earn it (always the same; longer drift, longer turbo; three visible sizes), the
+  kids picked three sizes. Of three strengths, medium (1.4 times the speed). Of three ways to show
+  it, a flame behind the car plus a sign on the screen. Records start again.
+- `TURBO` in `config.ts`. A drift charges while the car slides at least 10° sideways on the asphalt
+  (`player.ts`, `chargeTurbo`). 0.3 s of sliding: "Turbo!" for 1 s, yellow; 0.6 s: "Super-Turbo!"
+  for 1.5 s, orange; 1 s: "Mega-Turbo!" for 2 s, red. About a 90° corner, a hairpin, and a
+  drift of 270° or more. First tried with 1.2 s for the biggest one: a 270° drift only made 1.07 s,
+  so it was out of reach.
+- Sparks (small boxes) hop behind the back wheels in the color charged so far; the flame is two
+  cones out of the back, flickering and shrinking at the end (`cars.ts`). The sign is at the bottom
+  of the player's part of the screen (`hud.ts`): halfway up, it covered the car in the chase view.
+  The driver's seat sees no flame, only the sign. Both are hidden while the cars can't drive.
+- Defaults, not asked: pressing drift again ends a running turbo; hitting the tires ends it and
+  loses the charge; on the grass the grass still slows the car; braking still halves the speed.
+- Records end in `.turbo` (`records.ts`), so every track starts a new record.
+- Checked: typecheck; a test car in open space (charge per corner size, turbo length and speed,
+  turning circle, no charge without sliding, a new drift and the tires ending the turbo); sparks,
+  flame and signs in 2D, 3D, 🚗 and 👀 with two players on lava, and the chase view racing alone
+  (record shows "–").
+- Not checked: how it feels on the track at full speed, fps on the adult's card (12 extra sparks and
+  2 cones per car, drawn without shadows).

@@ -3,23 +3,37 @@
 // Sizes come from CAR in config.ts, in world units.
 import {
   BoxGeometry,
+  ConeGeometry,
   CylinderGeometry,
   ExtrudeGeometry,
   Group,
   Mesh,
+  MeshBasicMaterial,
   MeshLambertMaterial,
   MeshPhongMaterial,
   Shape,
   SphereGeometry,
 } from 'three';
-import { CAR, PLAYERS, type PlayerConfig } from './config';
+import { CAR, PLAYERS, type PlayerConfig, TURBO } from './config';
 import { cssColor } from './cssColor';
 import type { Player } from './player';
+import { carsCanDrive } from './race';
 
 const BEVEL = 1.5; // the body's edges are rounded off this much
 
 // The parts of each car that move on their own, for placeCar().
-const movingParts = new WeakMap<Group, { frontWheels: Mesh[]; leaning: Group }>();
+interface MovingParts {
+  frontWheels: Mesh[];
+  leaning: Group;
+  sparks: Mesh[]; // TURBO.sparks at each back wheel, while the drift charges a turbo
+  sparkPaint: MeshBasicMaterial;
+  flame: Group; // out of the back of the car during the turbo
+  flamePaint: MeshBasicMaterial;
+}
+const movingParts = new WeakMap<Group, MovingParts>();
+
+// The turbo's colors (TURBO.levels), turned into three.js colors once.
+const turboColors = TURBO.levels.map((l) => cssColor(l.color).color);
 
 // A car pointing along the scene's x axis, standing on the floor.
 export function buildCar(config: PlayerConfig): Group {
@@ -106,10 +120,35 @@ export function buildCar(config: PlayerConfig): Group {
   leaning.add(driver);
 
   car.traverse((part) => (part.castShadow = part.receiveShadow = true));
+
+  // Sparks and flame glow by themselves: no shading, no shadows. They're added after the shadows
+  // are switched on for the rest of the car, so they throw none.
+  const sparkPaint = new MeshBasicMaterial({ color: turboColors[0] });
+  const sparkShape = new BoxGeometry(3, 3, 3);
+  const sparks: Mesh[] = [];
+  for (let i = 0; i < 2 * TURBO.sparks; i++) {
+    const spark = new Mesh(sparkShape, sparkPaint);
+    spark.visible = false;
+    car.add(spark);
+    sparks.push(spark);
+  }
+  const flamePaint = new MeshBasicMaterial({ color: turboColors[0], transparent: true, opacity: 0.85 });
+  const { length, width: flameWidth } = TURBO.flame;
+  const flameShape = new ConeGeometry(flameWidth, length, 12);
+  flameShape.rotateZ(Math.PI / 2); // the tip points backward, along -x
+  flameShape.translate(-length / 2, 0, 0); // the wide end at the car's back
+  const core = new Mesh(flameShape, new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }));
+  core.scale.set(0.5, 0.5, 0.5); // a white-hot middle
+  const flame = new Group();
+  flame.add(new Mesh(flameShape, flamePaint), core);
+  flame.position.set(-L, CAR.rideHeight + CAR.height / 2, 0);
+  flame.visible = false;
+  leaning.add(flame);
+
   // The driver and the windshield go on a layer of their own, so the camera in the driver's seat
   // can leave them out (camera.ts) while every other camera still sees them.
   for (const part of [windshield, helmet, visor]) part.layers.set(carLayer(config));
-  movingParts.set(car, { frontWheels, leaning });
+  movingParts.set(car, { frontWheels, leaning, sparks, sparkPaint, flame, flamePaint });
   // Turn first, then tip the nose up or down, then tip sideways (see placeCar).
   car.rotation.order = 'YZX';
   return car;
@@ -137,5 +176,30 @@ export function placeCar(car: Group, p: Player): void {
   for (const wheel of parts.frontWheels) wheel.rotation.y = steer;
   parts.leaning.rotation.x = (p.roll * Math.PI) / 180; // the car's right side (+z) goes down
   parts.leaning.rotation.z = (-p.dip * Math.PI) / 180; // the nose (+x) goes down
+  showTurbo(parts, p);
+}
+
+// Sparks from the back wheels while the drift charges a turbo, and a flickering flame while it runs,
+// in the turbo's color. They hop about at random every frame. Hidden while the cars stand still
+// (countdown, pause, race over).
+function showTurbo(parts: MovingParts, p: Player): void {
+  const driving = carsCanDrive();
+  const level = p.driftLevel();
+  const sparking = driving && level >= 0;
+  if (sparking) parts.sparkPaint.color.copy(turboColors[level]);
+  const back = -(CAR.length / 2) * CAR.axles.back;
+  parts.sparks.forEach((spark, i) => {
+    spark.visible = sparking;
+    if (!sparking) return;
+    const side = (i % 2 === 0 ? -1 : 1) * (CAR.width / 2);
+    spark.position.set(back - CAR.wheel.radius - Math.random() * 14, 1 + Math.random() * 8, side + (Math.random() - 0.5) * 8);
+  });
+  const firing = driving && p.turbo > 0;
+  parts.flame.visible = firing;
+  if (!firing) return;
+  parts.flamePaint.color.copy(turboColors[p.turboLevel]);
+  const fading = Math.min(1, p.turbo / 0.3); // the flame shrinks away in the turbo's last moments
+  const flicker = 0.7 + 0.3 * Math.random();
+  parts.flame.scale.set(flicker * fading, 0.6 + 0.4 * fading, 0.6 + 0.4 * fading);
 }
 

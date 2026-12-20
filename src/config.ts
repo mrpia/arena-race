@@ -104,6 +104,24 @@ export const DRIFT = {
   turnSpeed: 250, // degrees per second while drifting (TURN_SPEED is the normal one)
 };
 
+// A turbo after a drift: the longer the car really slides (on the asphalt, at least `slide` degrees
+// sideways), the bigger the turbo it charges. Sparks fly from the back wheels in the color of the
+// turbo charged so far. Let go of the drift key and the turbo fires: a flame out of the back, a sign
+// on the screen, and the car drives `speed` times as fast for the turbo's `time`. Pressing drift
+// again, or hitting the tires, ends it. Racing alone, records from before the turbo are kept apart.
+export const TURBO = {
+  slide: 10, // degrees between where the nose points and where the car goes, for the drift to count
+  speed: 1.4, // how much faster the car drives during the turbo: 1.4 = 40% faster
+  // Seconds of sliding needed for each turbo, how many seconds it lasts, its color and its sign.
+  levels: [
+    { drift: 0.3, time: 1, color: '#ffd43b', text: 'Turbo!' },
+    { drift: 0.6, time: 1.5, color: '#ff922b', text: 'Super-Turbo!' },
+    { drift: 1, time: 2, color: '#f03e3e', text: 'Mega-Turbo!' },
+  ],
+  sparks: 6, // sparks at each back wheel
+  flame: { length: 26, width: 6 }, // in world units
+};
+
 // Holding left or right turns a steering wheel, and the car turns as far as the wheel is turned:
 // TURN_SPEED (or DRIFT.turnSpeed) at full lock, half that at half lock. Short taps make small corrections.
 export const STEERING = {

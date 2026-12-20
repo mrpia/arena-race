@@ -4,10 +4,6 @@ Ideas and known issues not dealt with yet. Each one has a short slug, so notes, 
 new sessions can name it ("backlog: i18n"). When one gets done, it becomes a step in
 [decisions.md](decisions.md) and its entry here is deleted.
 
-## turbo
-
-A speed boost after a drift, with sparks. Discussed in step 6 (brake and drift), not chosen.
-
 ## driving-feel
 
 The cars feel static in the views that ride along with them, and they could drive more like

@@ -74,7 +74,8 @@ Side effects of every idea in this section:
 - Records are kept per window size, number of laps and track (`records.ts`), not per way of
   driving, so old records stop being fair. Adding a version to the record key starts new ones.
 - In step 6, drifting was made about 40% faster than braking through a corner, on purpose.
-  Keep that, or let the kids decide it again.
+  Keep that, or let the kids decide it again. Since step 41 a drift also charges a turbo (`TURBO`),
+  which depends on how long the car slides more than 10° sideways: grip changes move that too.
 - Not recommended: a fully realistic car (tire slip, weight shifting from wheel to wheel). Lots
   of numbers to tune, and with real steering the turning circle comes from the wheel angle, not
   the speed, so braking alone no longer tightens a turn: that would take away what the brake is
