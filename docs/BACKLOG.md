@@ -147,3 +147,14 @@ or weaker computers, like school laptops. The debug line (key left of 1) shows f
 second. If it's slow, things to try (none measured yet): a smaller shadow map (`sun.shadow.mapSize` in `scene.ts`), and
 turning off antialiasing in `scene.ts`. `SCENE.shadowSoftness` doesn't change the cost: the
 shadow is sampled the same number of times whatever the softness.
+
+## prettier-shadows
+
+Left over from step 48 (2026-12-20), offered to the kids but not chosen yet:
+
+- Softer and sharper shadows: a 4096 shadow picture instead of 2048 (today about 0.6 world units per
+  shadow pixel, blocky up close in 👀). Costs memory and time on every frame; measure on the real card.
+  `PCFSoftShadowMap` is gone in three.js 0.187 (`dev-notes.md`).
+- A dark patch on the road right under each car, so it looks like it sits on the road. Cheap.
+- Realistic (PBR) materials: shinier cars, but every floor's colors shift and it costs the most.
+- A low sun (evening, dusk) may show shadow artifacts while driving; not checked at full speed.
