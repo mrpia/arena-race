@@ -81,8 +81,8 @@ this way; where a track crosses itself, one of the two roads must be lifted, or 
 across. The spaghetti track crosses itself five times: at each crossing one road goes over and
 the other under, and going round it's over, under, over, under.
 
-The roller coaster (`coaster: true` in `TRACKS`, "Achterbahn") is a road in the air on pillars,
-and the cars stick to it like magnets: they can't fall off, and railings on both edges keep them on
+The roller coaster (`coaster: true` in `TRACKS`, "Achterbahn") is a road in the air that holds
+itself up (no pillars), and the cars stick to it like magnets: they can't fall off, and railings on both edges keep them on
 it. It starts on the floor, climbs a spiral of two and a quarter turns (three roads above each
 other), runs along the top at 254 and comes down a big drop to the start. Downhill the cars get
 faster and uphill a little slower (`COASTER` in `config.ts`: gravity, how quickly the engine and

@@ -38,6 +38,8 @@ export interface Frame {
   climb: number; // how steeply the road climbs here: the up-and-down part of `forward` (1 = straight up)
 }
 
+const FLOOR_GAP = 0.5; // where the road lies on the floor, it's this far above it
+
 // The coaster from its points, as fractions of the arena (x, y) and heights in world units, like any
 // track's points in TRACKS. The road goes smoothly through every point, heights included.
 export function buildCoaster(spots: TrackPoints, W: number, H: number, halfWidth: number): Coaster {
@@ -50,6 +52,9 @@ export function buildCoaster(spots: TrackPoints, W: number, H: number, halfWidth
     const steps = Math.max(1, Math.ceil(dist(p1, p2) / spacing));
     for (let s = 0; s < steps; s++) points.push(curvePoint(p0, p1, p2, p3, s / steps));
   }
+  // The smooth curve can dip a little below a point's height, where the road comes down onto the
+  // floor; under the floor it was hidden by the grass (step 50). Keep it just above.
+  for (const p of points) p.y = Math.max(FLOOR_GAP, p.y);
   const m = points.length;
   const forward = points.map((_, i) => unit(sub(points[(i + 1) % m], points[(i - 1 + m) % m])));
   // Up for the road: as close to straight up as it can be while standing square on the road.

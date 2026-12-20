@@ -517,7 +517,7 @@ export const TRACKS = {
   },
   coaster: {
     name: 'Achterbahn',
-    // A roller coaster (COASTER): the road runs through the air on pillars and the cars stick to it
+    // A roller coaster (COASTER): the road runs through the air on its own and the cars stick to it
     // like magnets. Heights are free here (no ramps or railings rules as on the floor), and the road
     // can lie over itself as often as it likes, as long as each road is far enough above the one
     // below (a car is about 23 high, the camera behind it 65). Only the riding views (🚗, 👀).
@@ -608,9 +608,7 @@ export const COASTER = {
   minSpeed: 0.4, // the magnet never lets the car get slower than this
   maxSpeed: 2, // nor faster than this
   deck: 8, // how thick the road is
-  pillar: { radius: 4, every: 70 }, // the pillars it stands on, at both edges, about this far apart along the road
   colors: {
-    pillars: '#c9c4ba',
     underside: '#8d8a83',
   },
 };

@@ -1213,3 +1213,17 @@ between the railings (drift and turbo work), the start on the floor.
 - Not checked: fps on the real card (pillars and the long road are new), the feel at full speed,
   windows smaller than 1024×600 (the road gets narrow, like `narrow-bridge`), dizziness in 👀.
 
+## 50. The coaster without pillars, and its road above the grass (2026-12-20)
+
+**Asked (by the adult):** simpler: no pillars, the road holds itself up. And a side effect seen
+after step 49: on the floor the coaster's road lay under the grass.
+
+- The pillars and the beams under the road are gone (`COASTER.pillar` too). The slab under the
+  road stays. Roads can now lie above each other anywhere without a rule for pillars.
+- Under the grass: the smooth curve through the points dipped up to about 1 unit below the floor
+  where the road comes down onto it (measured: -0.76 at 700 along the lap), and the grass hid it.
+  The road now stays at least 0.5 above the floor (`coaster.ts`).
+- Checked: typecheck; 🚗 on the floor stretch before the spiral (road under the grass before,
+  visible after) and in the spiral, on grass at 1280×800.
+- Not checked: other floors (the fix doesn't depend on them), fps on the real card.
+
