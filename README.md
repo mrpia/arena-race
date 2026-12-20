@@ -51,7 +51,7 @@ The cars always drive at the same speed (`PLAYER_SPEED` in `config.ts`); left an
 turn a steering wheel little by little, 0.3 s from straight to full lock (`STEERING.time`), and
 it swings back the same way when you let go. The car turns as far as the wheel is turned, so a
 short tap is a small correction; start turning a little before the corner. Hold brake to drive at
-half speed (`BRAKE_SPEED`): half as fast makes the turn twice as tight. Hold drift while steering and the tires lose grip: the car slides sideways
+half speed (`BRAKE_SPEED`): half as fast makes the turn twice as tight, and the red lights at the back light up (`CAR.tailLights`). Hold drift while steering and the tires lose grip: the car slides sideways
 through the corner, about as tight as braking but faster, and leaves skid marks on the
 asphalt (`DRIFT`, `SKID_MARKS`). The longer a drift really slides, the bigger the turbo it charges:
 sparks fly from the back wheels, yellow, then orange, then red. Let go of drift and the turbo fires

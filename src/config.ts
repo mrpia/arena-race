@@ -172,6 +172,16 @@ export const CAR = {
     helmet: '#f4f4f4',
     visor: '#1e2433', // the dark glass on the front of the helmet
   },
+  // Two red lights at the back of the car. They glow dimly all the time and light up bright while
+  // the brake key is held (only while the cars can drive).
+  tailLights: {
+    width: 7, // across the car
+    height: 3,
+    fromSide: 3, // gap between each light and the side of the car
+    off: '#7a1010', // not braking
+    on: '#ff3030', // braking
+    grow: 1.3, // while braking the lights are this much bigger, so it shows from above too
+  },
 };
 export const COLORS = {
   background: '#1b1f2a',

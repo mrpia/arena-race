@@ -124,6 +124,11 @@ export class Player {
     return this.controls.some((c) => isDown(c[key]));
   }
 
+  // Is the brake key held? For the brake lights.
+  get braking(): boolean {
+    return this.held('brake');
+  }
+
   update(dt: number): void {
     const [oldVx, oldVy] = [this.vx, this.vy];
     const drifting = this.held('drift');

@@ -1090,3 +1090,21 @@ middle one.
 - Checked: typecheck; charge per corner size with a test car (`dev-notes.md`), and that a 0.15 s
   tap gives no turbo.
 - Not checked: in the browser by eye (only numbers changed), and how it feels to the kids.
+
+## 45. Tail lights that light up when braking (2026-12-20)
+
+**Asked (by the adult):** make the game prettier: a time of day, the sun or the moon and stars in
+the sky, headlights, better shadows and shading, and tail and brake lights. Split into four steps,
+one feature each; this is the first, as it works at any time of day. **Chosen by the kids** for the
+later steps: around the arena in 2D and 3D stays the page color; night is moonlit (the track stays
+readable, records shared with daytime); the time is picked in a row and stays for the race; light
+from the sky (blue from above, a warm bounce from below) rather than new materials.
+
+- Two red boxes at the back of each car (`CAR.tailLights`), glowing by themselves like the sparks:
+  no shading, no shadows. Dim red all the time, bright red and 30% bigger while the brake key is
+  held and the cars can drive.
+- Side effect: in split screen each player sees when the other brakes. The same for both, so fair.
+- From above (2D, 3D) they're a thin red line at the back of the car; they show best in 🚗.
+- Checked: typecheck; 🚗 in split screen with player 1 braking (bright) and player 2 not (dim).
+- Not checked: 👀 (the driver can't see their own car's back), fps on the real card (two small
+  boxes per car), and how it feels to the kids.

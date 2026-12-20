@@ -29,11 +29,15 @@ interface MovingParts {
   sparkPaint: MeshBasicMaterial;
   flame: Group; // out of the back of the car during the turbo
   flamePaint: MeshBasicMaterial;
+  tailLights: Mesh[];
+  tailPaint: MeshBasicMaterial;
 }
 const movingParts = new WeakMap<Group, MovingParts>();
 
 // The turbo's colors (TURBO.levels), turned into three.js colors once.
 const turboColors = TURBO.levels.map((l) => cssColor(l.color).color);
+const tailOff = cssColor(CAR.tailLights.off).color;
+const tailOn = cssColor(CAR.tailLights.on).color;
 
 // A car pointing along the scene's x axis, standing on the floor.
 export function buildCar(config: PlayerConfig): Group {
@@ -145,10 +149,23 @@ export function buildCar(config: PlayerConfig): Group {
   flame.visible = false;
   leaning.add(flame);
 
+  // Tail lights: two red boxes poking out of the back of the body, glowing by themselves like the
+  // sparks (no shading, no shadows). placeCar() makes them bright while braking.
+  const { width: tw, height: th, fromSide } = CAR.tailLights;
+  const tailPaint = new MeshBasicMaterial({ color: tailOff });
+  const tailShape = new BoxGeometry(4, th, tw); // half inside the body, half poking out of the back
+  const tailLights: Mesh[] = [];
+  for (const side of [-1, 1]) {
+    const light = new Mesh(tailShape, tailPaint);
+    light.position.set(-L, CAR.rideHeight + CAR.height / 2 + 1, side * (W - fromSide - tw / 2));
+    leaning.add(light);
+    tailLights.push(light);
+  }
+
   // The driver and the windshield go on a layer of their own, so the camera in the driver's seat
   // can leave them out (camera.ts) while every other camera still sees them.
   for (const part of [windshield, helmet, visor]) part.layers.set(carLayer(config));
-  movingParts.set(car, { frontWheels, leaning, sparks, sparkPaint, flame, flamePaint });
+  movingParts.set(car, { frontWheels, leaning, sparks, sparkPaint, flame, flamePaint, tailLights, tailPaint });
   // Turn first, then tip the nose up or down, then tip sideways (see placeCar).
   car.rotation.order = 'YZX';
   return car;
@@ -177,6 +194,10 @@ export function placeCar(car: Group, p: Player): void {
   parts.leaning.rotation.x = (p.roll * Math.PI) / 180; // the car's right side (+z) goes down
   parts.leaning.rotation.z = (-p.dip * Math.PI) / 180; // the nose (+x) goes down
   showTurbo(parts, p);
+  const braking = carsCanDrive() && p.braking;
+  parts.tailPaint.color.copy(braking ? tailOn : tailOff);
+  const size = braking ? CAR.tailLights.grow : 1;
+  for (const light of parts.tailLights) light.scale.set(1, size, size);
 }
 
 // Sparks from the back wheels while the drift charges a turbo, and a flickering flame while it runs,
