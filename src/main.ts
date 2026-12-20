@@ -10,6 +10,9 @@ import {
   PAUSE,
   PLAYERS,
   RACE,
+  TIME_OF_DAY,
+  TIMES_OF_DAY,
+  type TimeOfDayName,
   TRACKS,
   type TrackName,
   VIEW,
@@ -32,7 +35,7 @@ import {
   updateRace,
 } from './race';
 import { keyLabel, paintTrackPicture, renderHud } from './hud';
-import { renderScene, resizeScene } from './scene';
+import { renderScene, resizeScene, setTimeOfDay } from './scene';
 import { clearSkidMarks, updateSkidMarks } from './skidmarks';
 import { currentTrack, setTrack } from './track';
 
@@ -149,6 +152,18 @@ function chooseFloor(name: FloorName): void {
   for (const c of floorChoices) c.choice.classList.toggle('chosen', c.name === name);
 }
 chooseFloor(FLOOR);
+
+// The time of day: a row under the floor row, with every time in TIMES_OF_DAY.
+const timeChoices = (Object.keys(TIMES_OF_DAY) as TimeOfDayName[]).map((name) => ({
+  name,
+  choice: choiceButton(TIMES_OF_DAY[name].emoji, TIMES_OF_DAY[name].name, () => chooseTime(name)),
+}));
+document.querySelector<HTMLDivElement>('#time-choices')!.append(...timeChoices.map((c) => c.choice));
+function chooseTime(name: TimeOfDayName): void {
+  setTimeOfDay(name);
+  for (const c of timeChoices) c.choice.classList.toggle('chosen', c.name === name);
+}
+chooseTime(TIME_OF_DAY);
 
 // The GitHub icon at the top: the game's code, in a new tab so a race isn't lost.
 const githubLink = document.querySelector<HTMLAnchorElement>('#github')!;

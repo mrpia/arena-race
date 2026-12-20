@@ -45,7 +45,7 @@
         font: bold 22px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
       }
       #keyboard-hint[hidden] { display: none; }
-      /* Under the start button: a row each for the number of players, the view, the track and the floor. Out of
+      /* Under the start button: a row each for the number of players, the view, the track, the floor and the time of day. Out of
          the flow, so the start button stays where it was and doesn't run into the winner's line
          above it. max-content: positioned from the middle of a narrow button, the rows would
          otherwise only get half its width. */
@@ -105,6 +105,7 @@
         <div id="view-choices" class="choice-row"></div>
         <div id="track-choices" class="choice-row"></div>
         <div id="floor-choices" class="choice-row"></div>
+        <div id="time-choices" class="choice-row"></div>
       </div>
     </div>
     <script type="module" src="/src/main.ts"></script>

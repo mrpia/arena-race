@@ -80,15 +80,66 @@ export const TRACK_MAP = {
   },
 };
 
-// The 3D scene: the sun, its shadows, and the floor everything stands on.
+// The 3D scene: the sun's shadows, the sky and the floor everything stands on. Where the sun is and
+// what color the light has depend on the time of day (TIMES_OF_DAY).
 export const SCENE = {
-  sunFrom: 225, // where the sun shines from, in degrees: 0 = right, 90 = near edge, 180 = left, 270 = far edge
-  sunHeight: 40, // degrees above the floor: 90 = straight overhead (short shadows), lower = longer shadows
-  shadowDarkness: 0.5, // 0 = no shadows, 1 = black shadows. Sides facing away from the sun get this dark too.
   shadowSoftness: 2, // how blurry the edges of shadows are (0 = sharp)
   floorThickness: 40, // the floor is a slab this thick; its front side shows in the 3D view
-  sky: '#8ecae6', // behind the arena in the views that ride along with the car
+  // A sun at least this high (degrees) lights the floor fully. Lower down, its light skims the
+  // floor and lights it less, while the sides facing it stay bright (evening light).
+  fullSunHeight: 40,
+  sunSize: 3, // how big the sun or moon looks in the sky, in degrees across
+  stars: 400, // how many stars there are in the night sky
 };
+
+// The time of day, picked in the row under the floors: where the sun (or at night the moon) shines
+// from, the color of its light and of the sky, and how bright the arena is. In the riding views the
+// sky goes from `horizon` to `zenith` (straight up), with the sun or moon in it.
+//   from: where the light comes from, in degrees: 0 = right, 90 = near edge, 180 = left, 270 = far edge
+//   height: degrees above the floor: 90 = straight overhead (short shadows), lower = longer shadows
+//   brightness: 1 = the floor in full sun shows exactly its painted colors; lower = darker
+//   shadowDarkness: 0 = no shadows, 1 = black shadows. Sides facing away from the light get this dark too.
+//   skyLight: the color of the light that comes from the whole sky, also into the shadows
+//   stars: 0 = none, 1 = all of them, fully bright
+export interface TimeOfDay {
+  name: string;
+  emoji: string;
+  from: number;
+  height: number;
+  light: string;
+  brightness: number;
+  shadowDarkness: number;
+  skyLight: string;
+  zenith: string;
+  horizon: string;
+  inSky: 'sun' | 'moon';
+  disc: string; // the color of the sun or moon in the sky
+  stars: number;
+}
+export const TIMES_OF_DAY = {
+  morning: {
+    name: 'Morgen', emoji: '🌅', from: 20, height: 20, light: '#fff0d4', brightness: 0.95, shadowDarkness: 0.45,
+    skyLight: '#d4e2ff', zenith: '#78b4e6', horizon: '#f7dcc0', inSky: 'sun', disc: '#fff6dc', stars: 0,
+  },
+  noon: {
+    name: 'Mittag', emoji: '☀️', from: 225, height: 40, light: '#ffffff', brightness: 1, shadowDarkness: 0.5,
+    skyLight: '#ffffff', zenith: '#6cb4e0', horizon: '#b4def0', inSky: 'sun', disc: '#fffbe8', stars: 0,
+  },
+  evening: {
+    name: 'Abendsonne', emoji: '🌇', from: 160, height: 9, light: '#ffb766', brightness: 0.9, shadowDarkness: 0.6,
+    skyLight: '#b8a6d8', zenith: '#6e8cc8', horizon: '#ffb070', inSky: 'sun', disc: '#ffd27a', stars: 0,
+  },
+  dusk: {
+    name: 'Dämmerung', emoji: '🌆', from: 190, height: 3, light: '#ff8a5c', brightness: 0.85, shadowDarkness: 0.3,
+    skyLight: '#b4a8dc', zenith: '#27386a', horizon: '#e8806a', inSky: 'sun', disc: '#ff9a6a', stars: 0.35,
+  },
+  night: {
+    name: 'Nacht', emoji: '🌙', from: 300, height: 35, light: '#b8ccff', brightness: 0.4, shadowDarkness: 0.55,
+    skyLight: '#3a4a80', zenith: '#050918', horizon: '#1a2550', inSky: 'moon', disc: '#f2f0e0', stars: 1,
+  },
+} satisfies Record<string, TimeOfDay>;
+export type TimeOfDayName = keyof typeof TIMES_OF_DAY;
+export const TIME_OF_DAY: TimeOfDayName = 'noon'; // the time the game starts at
 
 export const PLAYER_RADIUS = 24; // how close two cars get before they bump
 export const PLAYER_SPEED = 260; // world units per second. There's no gas pedal: cars always drive this fast.

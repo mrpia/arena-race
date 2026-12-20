@@ -1,10 +1,12 @@
 // The 3D scene: the floor with the track lying on it, the ramps and bridges, the wall around the track, the
-// cars, the skid marks, and the sun that throws the shadows. camera.ts says where the scene is seen from, and which part
+// cars, the skid marks, the sun (or moon) that throws the shadows, and the sky. camera.ts says where the scene is seen from, and which part
 // of the screen each camera fills.
 // A spot (x, y) on the floor is (x, 0, y) in the scene; height above the floor is the scene's y axis.
 import {
   AmbientLight,
+  BackSide,
   BoxGeometry,
+  CircleGeometry,
   BufferAttribute,
   BufferGeometry,
   Color,
@@ -26,15 +28,31 @@ import {
   OneMinusSrcAlphaFactor,
   PCFShadowMap,
   PlaneGeometry,
+  Points,
+  PointsMaterial,
   ReplaceStencilOp,
   Scene,
+  SphereGeometry,
   SrcAlphaFactor,
   Vector3,
   WebGLRenderer,
 } from 'three';
 import { currentCamera, ridesAlong, screenParts } from './camera';
 import { buildCar, placeCar } from './cars';
-import { ARENA, BARRIER, BRIDGE, COLORS, type PlayerConfig, SCENE, SKID_MARKS, TRACK, VIEW } from './config';
+import {
+  ARENA,
+  BARRIER,
+  BRIDGE,
+  COLORS,
+  type PlayerConfig,
+  SCENE,
+  SKID_MARKS,
+  TIME_OF_DAY,
+  TIMES_OF_DAY,
+  type TimeOfDayName,
+  TRACK,
+  VIEW,
+} from './config';
 import { cssColor } from './cssColor';
 import { currentFloor, drawFloor, drawFloorGlow, floorPulse, floorWall } from './floors';
 import type { FloorPiece } from './floors/shapes';
@@ -51,8 +69,8 @@ renderer.shadowMap.autoUpdate = false;
 
 const scene = new Scene();
 
-// Light from the sky everywhere, plus the sun from one side. Where the sun can't reach (in a
-// shadow, or on a side facing away from it) only the sky's light is left.
+// Light from the sky everywhere, plus the sun (at night the moon) from one side. Where the sun can't
+// reach (in a shadow, or on a side facing away from it) only the sky's light is left.
 const sky = new AmbientLight(0xffffff);
 const sun = new DirectionalLight(0xffffff);
 sun.castShadow = true;
@@ -62,13 +80,50 @@ sun.shadow.normalBias = 0.3;
 sun.shadow.camera.layers.enableAll(); // every car's driver and windshield throws a shadow, even when a camera leaves them out
 scene.add(sky, sun, sun.target);
 
+// What the riding views see around the arena: a big ball around everything, colored from the
+// horizon up to the top of the sky, the sun or the moon as a disc with a soft halo, and stars.
+// The overviews don't show it (the page's color is around the arena there).
+const skyThings = new Group();
+const skyBall = new Mesh(new SphereGeometry(1, 32, 16), new MeshBasicMaterial({ vertexColors: true, side: BackSide, depthWrite: false }));
+skyBall.renderOrder = 1; // after the arena, so only what's left of the screen gets sky
+const discPaint = new MeshBasicMaterial({ depthWrite: false });
+const disc = new Mesh(new CircleGeometry(1, 40), discPaint);
+// The halo fades from the middle out to nothing at its edge: white with a see-through amount per corner.
+const haloShape = new CircleGeometry(1, 40);
+const haloShades = Array.from({ length: haloShape.attributes.position.count }, (_, i) => [1, 1, 1, i === 0 ? 0.5 : 0]);
+haloShape.setAttribute('color', new Float32BufferAttribute(haloShades.flat(), 4));
+const haloPaint = new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false });
+const halo = new Mesh(haloShape, haloPaint);
+const starSpots: number[] = [];
+while (starSpots.length < SCENE.stars * 3) {
+  // Spread evenly over the sky above the horizon.
+  const y = 0.03 + Math.random() * 0.97;
+  const turn = Math.random() * 2 * Math.PI;
+  const r = Math.sqrt(1 - y * y);
+  starSpots.push(r * Math.cos(turn), y, r * Math.sin(turn));
+}
+const starShape = new BufferGeometry();
+starShape.setAttribute('position', new Float32BufferAttribute(starSpots, 3));
+const starPaint = new PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, transparent: true, depthWrite: false });
+const stars = new Points(starShape, starPaint);
+[stars, halo, disc].forEach((thing, i) => (thing.renderOrder = 2 + i)); // on the sky, in this order
+skyThings.add(skyBall, stars, halo, disc);
+for (const thing of skyThings.children) thing.frustumCulled = false;
+scene.add(skyThings);
+
+let timeOfDay: TimeOfDayName = TIME_OF_DAY;
+let litFor = ''; // the time of day and arena the lights were last set for
+export function setTimeOfDay(name: TimeOfDayName): void {
+  timeOfDay = name;
+}
+
 // The floor: a slab. Its top is drawn as flat shapes (floors/), in the group floorTop. Under them
 // lies an invisible plane that only tells the graphics card where the floor is, so that what is
 // drawn later (cars, ramps, the slab's sides) is hidden behind it, as with a solid floor.
 const floorDepth = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ colorWrite: false }));
 floorDepth.renderOrder = -3000;
 const floorTop = new Group();
-const sidePaint = new MeshBasicMaterial(); // the floor's color in FLOOR_LOOKS, untouched by light
+const sidePaint = new MeshBasicMaterial(); // the floor's color in FLOOR_LOOKS, untouched by light (light() darkens it)
 // The slab without its top face: that one lies just under the floor, hidden by floorDepth, and far
 // away the graphics card can't always tell which of the two is in front (brown stripes, step 39).
 const slab = new BoxGeometry(1, 1, 1);
@@ -177,12 +232,21 @@ function build(track: Track): void {
   buildTrackOnFloor(track);
   buildBridges(track);
 
-  // The sun shines from SCENE.sunFrom, SCENE.sunHeight above the floor. Its shadows cover the whole arena.
+  builtFor = track;
+}
+
+// The light and the sky for the time of day (TIMES_OF_DAY). The sun's shadows cover the whole arena.
+function light(): void {
+  const time = TIMES_OF_DAY[timeOfDay];
+  const W = ARENA.width;
+  const H = ARENA.height;
   const reach = Math.hypot(W, H);
-  const from = (SCENE.sunFrom * Math.PI) / 180;
-  const up = (SCENE.sunHeight * Math.PI) / 180;
-  sun.target.position.set(W / 2, 0, H / 2);
-  sun.position.set(W / 2 + Math.cos(from) * Math.cos(up) * reach, Math.sin(up) * reach, H / 2 + Math.sin(from) * Math.cos(up) * reach);
+  const from = (time.from * Math.PI) / 180;
+  const up = (time.height * Math.PI) / 180;
+  const toSun = new Vector3(Math.cos(from) * Math.cos(up), Math.sin(up), Math.sin(from) * Math.cos(up));
+  const middle = new Vector3(W / 2, 0, H / 2);
+  sun.target.position.copy(middle);
+  sun.position.copy(toSun).multiplyScalar(reach).add(middle);
   const shadows = sun.shadow.camera;
   shadows.left = shadows.bottom = -reach / 2 - 20;
   shadows.right = shadows.top = reach / 2 + 20;
@@ -190,11 +254,44 @@ function build(track: Track): void {
   shadows.far = 2 * reach;
   shadows.updateProjectionMatrix();
   sun.shadow.radius = SCENE.shadowSoftness;
-  // In full sun the floor shows exactly its painted colors; in a shadow, SCENE.shadowDarkness less.
-  sky.intensity = Math.PI * (1 - SCENE.shadowDarkness);
-  sun.intensity = (Math.PI * SCENE.shadowDarkness) / Math.sin(up);
+  // With the sun at least SCENE.fullSunHeight high, the floor in full sun shows its painted colors
+  // times `brightness`; in a shadow, `shadowDarkness` less. A lower sun lights the floor less.
+  const all = Math.PI * time.brightness;
+  sky.color.set(time.skyLight);
+  sky.intensity = all * (1 - time.shadowDarkness);
+  sun.color.set(time.light);
+  sun.intensity = (all * time.shadowDarkness) / Math.max(Math.sin(up), Math.sin((SCENE.fullSunHeight * Math.PI) / 180));
 
-  builtFor = track;
+  // The sky: a ball around the camera (renderScene moves it there), well inside what the riding
+  // cameras can see (camera.ts). Moving with the camera, the sun and moon look endlessly far away.
+  const size = 2 * reach;
+  skyBall.scale.setScalar(size);
+  const zenith = new Color(time.zenith);
+  const horizon = new Color(time.horizon);
+  const spots = skyBall.geometry.attributes.position;
+  const shades: number[] = [];
+  const shade = new Color();
+  for (let i = 0; i < spots.count; i++) {
+    const k = Math.sqrt(Math.max(0, spots.getY(i))); // the color changes fastest just above the horizon
+    shade.copy(horizon).lerp(zenith, k);
+    shades.push(shade.r, shade.g, shade.b);
+  }
+  skyBall.geometry.setAttribute('color', new Float32BufferAttribute(shades, 3));
+  const away = 0.9 * size; // the sun and moon hang just inside the ball, the stars too
+  const radius = away * Math.tan((SCENE.sunSize * Math.PI) / 360);
+  disc.position.copy(toSun).multiplyScalar(away);
+  disc.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), toSun.clone().negate()); // its face toward the camera
+  disc.scale.setScalar(radius);
+  halo.position.copy(disc.position).multiplyScalar(1.001);
+  halo.quaternion.copy(disc.quaternion);
+  halo.scale.setScalar(radius * (time.inSky === 'moon' ? 2.5 : 4));
+  discPaint.color.set(time.disc);
+  haloPaint.color.set(time.disc);
+  stars.scale.setScalar(0.95 * size);
+  stars.visible = time.stars > 0;
+  starPaint.opacity = time.stars;
+  // The floor's front side isn't lit by the lights (sidePaint), so it is darkened here instead.
+  sidePaint.color.set(floorWall()).multiplyScalar(time.brightness);
 }
 
 type Spot = { x: number; y: number };
@@ -388,7 +485,6 @@ function buildFloor(): void {
     return paint;
   });
   if (stencil > 255) console.warn(`floor: ${stencil} see-through pieces, only 255 can be told apart`);
-  sidePaint.color.set(floorWall());
 }
 
 // How the floor's shapes are painted: on top of what's there, see-through where their colors are,
@@ -463,6 +559,11 @@ export function renderScene(players: readonly Player[]): void {
     buildFloor();
     paintedFloor = floor;
   }
+  const lit = `${timeOfDay} ${floor} ${ARENA.width} ${ARENA.height}`;
+  if (lit !== litFor) {
+    light();
+    litFor = lit;
+  }
   const pulse = floorPulse(performance.now() / 1000);
   for (const paint of glowPaints) paint.color.setScalar(pulse);
   updateSkidMarks();
@@ -481,7 +582,7 @@ export function renderScene(players: readonly Player[]): void {
   }
 
   // One camera fills the screen, or with a split screen, two cameras each fill half of it. The
-  // line between the halves is the page's color. Riding along with a car, there's sky behind the
+  // line between the halves is the page's color. Riding along with a car, there's sky around the
   // arena; looking at the whole arena, the page's color.
   const parts = screenParts(players.length);
   const split = parts.length > 1;
@@ -491,11 +592,13 @@ export function renderScene(players: readonly Player[]): void {
     renderer.setClearColor(COLORS.background);
     renderer.clear();
   }
-  renderer.setClearColor(ridesAlong(currentCamera()) ? SCENE.sky : COLORS.background);
+  skyThings.visible = ridesAlong(currentCamera());
+  renderer.setClearColor(COLORS.background);
   renderer.setScissorTest(split);
   for (const part of parts) {
     renderer.setViewport(part.x, 0, part.width, VIEW.height);
     renderer.setScissor(part.x, 0, part.width, VIEW.height);
+    skyThings.position.copy(part.camera.position).setY(0);
     renderer.render(scene, part.camera);
   }
 }

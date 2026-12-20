@@ -210,7 +210,13 @@ is in world units.
 - three.js 0.187 removed `PCFSoftShadowMap`; asking for it logs a warning and falls back to
   `PCFShadowMap`. Soft edges come from `shadow.radius` (`SCENE.shadowSoftness`).
 - three.js light is physical: a surface facing the light shows its own color when the light adds
-  up to π. `scene.ts` splits π between the sky (ambient) and the sun, by `SCENE.shadowDarkness`.
+  up to π. `scene.ts` splits π × `brightness` between the sky (ambient) and the sun, by the time
+  of day's `shadowDarkness` (`TIMES_OF_DAY`). The sun's share is divided by the sine of its height
+  so the floor gets it all, but never by less than sin(`SCENE.fullSunHeight`): at 9° the sides
+  facing the sun would otherwise get about 6 times the floor's light and turn white.
+- Something far away in the riding views (the sky, sun, moon, stars) must stay inside the camera's
+  `far` (3 × the arena's diagonal, `camera.ts`). The sky is a ball 2 diagonals round each camera,
+  moved before each half of a split screen is drawn.
 - Flat shapes lying in the same plane (the floor, and the track's layers on it) flicker through
   each other in the riding views: white and grey stripes all over the road in step 34, even with
   `polygonOffset` 2 steps apart per layer. The track is drawn instead without a depth test, in a

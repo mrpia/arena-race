@@ -1108,3 +1108,31 @@ from the sky (blue from above, a warm bounce from below) rather than new materia
 - Checked: typecheck; 🚗 in split screen with player 1 braking (bright) and player 2 not (dim).
 - Not checked: 👀 (the driver can't see their own car's back), fps on the real card (two small
   boxes per car), and how it feels to the kids.
+
+## 46. The time of day: morning, noon, evening sun, dusk and night (2026-12-20)
+
+**Asked (by the adult):** a time-of-day control with the sun, or the moon and stars, in the sky.
+**Chosen by the kids** (step 45): around the arena in 2D and 3D stays the page color; night is
+moonlit; the time is picked in a row and stays for the race.
+
+- A row under the floors: 🌅 Morgen, ☀️ Mittag, 🌇 Abendsonne, 🌆 Dämmerung, 🌙 Nacht
+  (`TIMES_OF_DAY`, `TIME_OF_DAY` in `config.ts`). Not kept between visits, like the floor.
+- Each time sets where the light comes from and how high, its color, the color of the light from
+  the sky (which fills the shadows), how bright the floor is and how dark the shadows are. At night
+  the moon throws the shadows. Mittag has the same light as before.
+- Step 18's rule (the floor in full sun shows exactly its painted colors) now holds only at
+  `brightness` 1 and a sun at least `SCENE.fullSunHeight` (40°) high. Below that the floor gets
+  less sun, so sides facing a low sun don't come out up to six times brighter than the floor.
+- The riding views get a sky: a big ball with colors from the horizon up (`horizon`, `zenith`),
+  the sun or moon as a disc with a halo that fades out, and 400 stars (some at dusk). The sky
+  moves with each camera, so the sun is as far away as it looks and both halves of a split screen
+  see it in the same direction. Mittag's sky now goes from pale to a deeper blue instead of one flat color.
+- The floor's front side isn't lit by the lights, so it is darkened by `brightness` by hand.
+- What glows by itself stays bright at night: lava's cracks, the sparks, the turbo flame and the
+  tail lights.
+- Side effects: the shadows of a low sun reach far (the wall's shadow is about 57 units long in
+  the evening); the sun often stands where the camera can't see it, which is right for its height.
+- Checked: typecheck; all five times in 🚗 on grass, with the sun and moon turned to face the
+  camera for the test; evening in 3D on grass; night in 2D and 👀 on lava, 3D on arcade, in split screen.
+- Not checked: fps on the real graphics card (one ball, two discs and 400 dots, plus the light
+  set once when the time changes); every floor at every time; shadow artifacts while driving at a low sun.

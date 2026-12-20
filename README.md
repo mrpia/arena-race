@@ -115,14 +115,14 @@ example prompts for two-player games in general are in arena-starter's
 - `src/skidmarks.ts` – the skid marks drifting cars leave behind.
 - `src/records.ts` – the best one-player time per track and steering time, kept in the browser.
 - `src/track.ts` – the picked track's shape: a smooth loop through its points with a height at every spot, whether a spot is on the asphalt, where each car is on its own road, and where the wall around the track and the walls along ramps and under bridges go.
-- `src/scene.ts` – the 3D scene: the floor, the ramps and bridges, the wall around the track, the skid marks, the sun and its shadows.
+- `src/scene.ts` – the 3D scene: the floor, the ramps and bridges, the wall around the track, the skid marks, the sun or moon and its shadows, and the sky.
 - `src/cars.ts` – what a car looks like in 3D, with a white helmet for the driver, tipped with the road on a ramp.
 - `src/camera.ts` – the 2D and 3D cameras, aimed and zoomed so the floor fits the window, the cameras riding along with each car (ducking under bridges), and the split screen.
 - `src/hud.ts` – names, laps, keys, stopwatch, countdown, results and the track map in split screen, drawn flat on top of the scene, and the small maps in the track row.
 - `src/floors/` – one file per floor, `track.ts` with the shapes of the race track (kerbs, edges, asphalt, start line), and `index.ts` with the list of floors. The floors draw flat shapes (no pictures: `shapes.ts` has the shared ones) that `scene.ts` lays on the floor, and the track lies on top of them, so every edge stays sharp in every view.
 - `src/cssColor.ts` – turns colors from `config.ts` into colors three.js understands.
 - `src/input.ts` – keyboard state: `isDown()` for holding, `wasPressed()` for single taps.
-- `src/main.ts` – canvas setup, the start button with the rows for players, view, track and floor under it, the GitHub link, the pause button and menu, and the game loop.
+- `src/main.ts` – canvas setup, the start button with the rows for players, view, track, floor and time of day under it, the GitHub link, the pause button and menu, and the game loop.
 - `index.html` – the page: the two canvases, the buttons, the pause menu and all the styles.
 
 Under START, below the players, a row picks the view: looking straight down (2D), a tilted
@@ -134,8 +134,8 @@ players the last two split the screen: player 1's car on the left half, player 2
 the race; in a two-player race they do nothing until the finish, so nobody switches the other
 player's half. `CAMERA` in `config.ts` sets the view the game starts in, and `CAMERAS` how each view
 looks: tilt and perspective, or how far behind and how high the camera rides, and how
-quickly it swings round. `SCENE` sets where the sun shines from, how dark the shadows are
-and how thick the floor is; `CAR` and `BARRIER` how tall cars and the wall around the track are, and `CAR.steer` how far the front
+quickly it swings round. `TIMES_OF_DAY` sets where the sun shines from and how dark the shadows are, `SCENE`
+how soft they are and how thick the floor is; `CAR` and `BARRIER` how tall cars and the wall around the track are, and `CAR.steer` how far the front
 wheels turn when you steer, and `CAR.lean` how far the body leans in turns and when speeding up
 or slowing down (both only a look: they don't change how the car drives).
 
@@ -144,6 +144,12 @@ board, frozen lake, moon, treasure map, brick baseplate and lava. A floor is onl
 lies on top of every one, and the cars drive the same on all of them, ice included. `FLOORS` in
 `config.ts` lists them and `FLOOR` sets the one the game starts on; each floor has its own values
 there too (`GRASS`, `LAVA` and so on).
+
+The last row picks the time of day: 🌅 morning, ☀️ noon (the look from before), 🌇 evening sun,
+🌆 dusk and 🌙 night. Each sets where the light comes from and its color, how bright the arena is,
+and the sky in the riding views, from the horizon up, with the sun or the moon and stars in it.
+Night is moonlit: the track stays readable, and records are the same at every time.
+`TIMES_OF_DAY` in `config.ts` holds the values and `TIME_OF_DAY` the time the game starts at.
 
 The arena fills the window: a bigger window gives the players more room. Change
 `PIXELS_PER_UNIT` in `config.ts` to zoom in or out.
