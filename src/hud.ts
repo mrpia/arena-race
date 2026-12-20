@@ -131,7 +131,7 @@ function drawTrackMap(ctx: CanvasRenderingContext2D, players: Player[]): void {
     const size = dot.width / dpr;
     ctx.save();
     ctx.translate(left + p.x * scale, top + p.y * scale);
-    ctx.rotate(p.angle);
+    ctx.rotate(p.heading);
     ctx.drawImage(dot, -size / 2, -size / 2, size, size);
     ctx.restore();
   }

@@ -6,7 +6,8 @@ import { type Camera, OrthographicCamera, PerspectiveCamera, Vector3 } from 'thr
 import { carLayer } from './cars';
 import { ARENA, ARENA_MIN, BRIDGE, CAMERA, CAMERAS, type CameraName, PIXELS_PER_UNIT, SCENE, SPLIT_SCREEN, VIEW } from './config';
 import type { Player } from './player';
-import { ceilingAt, trackSize } from './track';
+import { type Coaster, frameAt, spotOnRoad } from './coaster';
+import { ceilingAt, getTrack, trackSize } from './track';
 
 type View = (typeof CAMERAS)[CameraName];
 type RideAlong = Extract<View, { behind: number }>;
@@ -90,6 +91,20 @@ export function followCars(cars: readonly Player[], dt: number): void {
 }
 
 function follow(rider: Rider, car: Player, view: RideAlong, aspect: number, dt: number): void {
+  const camera = rider.camera;
+  camera.fov = view.fov;
+  camera.aspect = aspect;
+  camera.near = 1;
+  camera.far = 3 * Math.hypot(ARENA.width, ARENA.height);
+  camera.updateProjectionMatrix();
+  // Sitting in the car, the camera doesn't see the car's own driver and windshield: they would block the view.
+  camera.layers.enableAll();
+  if (view.inside) camera.layers.disable(carLayer(car.config));
+  const coaster = getTrack().coaster;
+  if (coaster) {
+    followOnCoaster(rider, car, coaster, view, dt);
+    return;
+  }
   // A new car (a new race, or a new view) gets the camera straight behind it; after that the
   // camera turns toward where the car's nose points, taking about `swing` seconds to catch up.
   const fresh = car !== rider.car;
@@ -113,19 +128,39 @@ function follow(rider: Rider, car: Player, view: RideAlong, aspect: number, dt: 
     }
   }
   rider.height = fresh ? height : rider.height + (height - rider.height) * (1 - Math.exp(-dt / BRIDGE.duckTime));
-  const camera = rider.camera;
-  camera.fov = view.fov;
-  camera.aspect = aspect;
-  camera.near = 1;
-  camera.far = 3 * Math.hypot(ARENA.width, ARENA.height);
-  camera.updateProjectionMatrix();
-  // Sitting in the car, the camera doesn't see the car's own driver and windshield: they would block the view.
-  camera.layers.enableAll();
-  if (view.inside) camera.layers.disable(carLayer(car.config));
   // On a ramp or a bridge, the camera rises with the car.
   camera.position.set(car.x - dx * view.behind, car.z + rider.height, car.y - dy * view.behind);
   camera.up.set(0, 1, 0);
   camera.lookAt(car.x + dx * view.lookAhead, car.z, car.y + dy * view.lookAhead);
+}
+
+// On a roller coaster the camera rides along the road behind the car, bending with it: up and down
+// the slopes, round the spiral, and (later) through a loop, with the road's up as its up. Its
+// `heading` here is the angle between the car's nose and the road, which it follows like the
+// car's turns on the floor.
+function followOnCoaster(rider: Rider, car: Player, coaster: Coaster, view: RideAlong, dt: number): void {
+  const off = car.noseToRoad;
+  if (car !== rider.car || view.swing <= 0) rider.heading = off;
+  else rider.heading += (off - rider.heading) * (1 - Math.exp(-dt / view.swing));
+  rider.car = car;
+  const cos = Math.cos(rider.heading);
+  const sin = Math.sin(rider.heading);
+  const eye = spotOnRoad(coaster, car.s - view.behind * cos, car.side - view.behind * sin, view.height);
+  // It looks straight ahead along the road under the car, the way the road runs there: over the top
+  // of a hill it sees the sky, and the drop only once the car tips over the edge.
+  const road = frameAt(coaster, car.s);
+  const at = spotOnRoad(coaster, car.s, car.side);
+  const ahead = view.lookAhead;
+  const target = {
+    x: at.x + (road.forward.x * cos + road.right.x * sin) * ahead,
+    y: at.y + (road.forward.y * cos + road.right.y * sin) * ahead,
+    z: at.z + (road.forward.z * cos + road.right.z * sin) * ahead,
+  };
+  const up = road.up;
+  const camera = rider.camera;
+  camera.position.set(eye.x, eye.y, eye.z);
+  camera.up.set(up.x, up.y, up.z);
+  camera.lookAt(target.x, target.y, target.z);
 }
 
 // Fit the screen to a new window size and grow or shrink the arena to fill it. A big track (TRACKS:

@@ -3,6 +3,7 @@
 // the track?", "how high is the road here?" and "where are the walls?". floors/track.ts gives the
 // shapes of the part of the road that lies on the floor; scene.ts builds them in 3D, and the parts
 // lifted off it (ramps, bridges).
+import { buildCoaster, type Coaster } from './coaster';
 import { ARENA, BARRIER, BRIDGE, CAR, FIRST_TRACK, TRACK, TRACKS, type TrackName, type TrackPoints } from './config';
 
 export interface TrackPoint {
@@ -16,6 +17,9 @@ export interface TrackShape {
   directions: { dx: number; dy: number }[]; // which way the track runs at each of those points
   heights: number[]; // how high the road is at each of those points (0 = on the floor)
   halfWidth: number; // from the middle to either edge
+  // A roller coaster (TRACKS: coaster) is a road in 3D (coaster.ts). The rest of the shape is that
+  // road seen from above, for the maps; the cars drive on the coaster itself.
+  coaster?: Coaster;
 }
 
 export interface Track extends TrackShape {
@@ -62,7 +66,13 @@ export function getTrack(): Track {
 
 // The shape of any track in an arena of any size, without its walls (for the small maps of the tracks).
 export function trackShape(name: TrackName, width: number, height: number): TrackShape {
-  return buildShape(TRACKS[name].points, width, height, trackSize(name));
+  return buildShape(name, width, height);
+}
+
+// Is this track a roller coaster (TRACKS: coaster)? It can only be seen from the riding views.
+export function isCoaster(name: TrackName = picked): boolean {
+  const track = TRACKS[name];
+  return 'coaster' in track && track.coaster;
 }
 
 // How big the arena is for this track, compared to the window (TRACKS: size).
@@ -71,8 +81,27 @@ export function trackSize(name: TrackName = picked): number {
 }
 
 // The road is as wide as on a size-1 track: a bigger arena doesn't make it wider.
-function buildShape(points: TrackPoints, W: number, H: number, size: number): TrackShape {
-  const halfWidth = (TRACK.width * H) / size / 2;
+function buildShape(name: TrackName, W: number, H: number): TrackShape {
+  const { points } = TRACKS[name];
+  const halfWidth = (TRACK.width * H) / trackSize(name) / 2;
+  if (isCoaster(name)) return coasterShape(buildCoaster(points, W, H, halfWidth));
+  return floorShape(points, W, H, halfWidth);
+}
+
+// A coaster seen from above: its middle on the floor, with its heights.
+function coasterShape(coaster: Coaster): TrackShape {
+  const middle = coaster.points.map((p) => ({ x: p.x, y: p.z }));
+  const n = middle.length;
+  const directions = middle.map((_, i) => {
+    const a = middle[(i - 1 + n) % n];
+    const b = middle[(i + 1) % n];
+    const len = dist(a, b) || 1;
+    return { dx: (b.x - a.x) / len, dy: (b.y - a.y) / len };
+  });
+  return { middle, directions, heights: coaster.points.map((p) => p.y), halfWidth: coaster.halfWidth, coaster };
+}
+
+function floorShape(points: TrackPoints, W: number, H: number, halfWidth: number): TrackShape {
   const corners = points.map(([fx, fy]) => ({ x: fx * W, y: fy * H }));
   const lifts = points.map((p) => Math.max(0, p[2] ?? 0));
   const spacing = halfWidth / 4;
@@ -103,13 +132,15 @@ function buildShape(points: TrackPoints, W: number, H: number, size: number): Tr
   return { middle, directions, heights, halfWidth };
 }
 
+// A roller coaster has no wall around it and no walls on the floor: the cars never leave its road.
 function buildTrack(name: TrackName): Track {
-  const shape = buildShape(TRACKS[name].points, ARENA.width, ARENA.height, trackSize(name));
+  const shape = buildShape(name, ARENA.width, ARENA.height);
   const { middle } = shape;
   const along = [0];
   for (let i = 1; i < middle.length; i++) along.push(along[i - 1] + dist(middle[i - 1], middle[i]));
   const lap = along[along.length - 1] + dist(middle[middle.length - 1], middle[0]);
   const track: Track = { ...shape, name, along, lap, barrier: { spots: [], pieces: [] }, walls: [] };
+  if (track.coaster) return track;
   track.barrier = joinBarrier(buildBarrier(track));
   track.walls = buildWalls(track);
   return track;

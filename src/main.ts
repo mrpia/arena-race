@@ -20,7 +20,7 @@ import {
 } from './config';
 import { endFrame, heldKeys, initInput, wasPressed } from './input';
 import { Player, separate } from './player';
-import { fitToScreen, followCars, setCamera } from './camera';
+import { fitToScreen, followCars, ridesAlong, setCamera } from './camera';
 import { setFloor } from './floors';
 import {
   carsCanDrive,
@@ -37,7 +37,7 @@ import {
 import { keyLabel, paintTrackPicture, renderHud } from './hud';
 import { renderScene, resizeScene, setTimeOfDay } from './scene';
 import { clearSkidMarks, updateSkidMarks } from './skidmarks';
-import { currentTrack, setTrack } from './track';
+import { currentTrack, isCoaster, setTrack } from './track';
 
 // The HUD's canvas lies on top of the 3D scene's canvas (scene.ts).
 const canvas = document.querySelector<HTMLCanvasElement>('#hud')!;
@@ -108,14 +108,36 @@ document
 
 let cameraName: CameraName = CAMERA;
 function showCamera(name: CameraName): void {
+  if (!viewAllowed(name)) return;
   cameraName = name;
   setCamera(name);
-  for (const c of viewChoices) c.choice.classList.toggle('chosen', c.name === name);
+  for (const c of viewChoices) {
+    c.choice.classList.toggle('chosen', c.name === name);
+    c.choice.disabled = !viewAllowed(c.name);
+  }
 }
-// One view forward (1) or back (-1) in CAMERAS, round and round.
+// One view forward (1) or back (-1) in CAMERAS, round and round, skipping views the track doesn't allow.
 function stepCamera(step: 1 | -1): void {
-  const i = cameraNames.indexOf(cameraName);
-  showCamera(cameraNames[(i + step + cameraNames.length) % cameraNames.length]);
+  let i = cameraNames.indexOf(cameraName);
+  do i = (i + step + cameraNames.length) % cameraNames.length;
+  while (!viewAllowed(cameraNames[i]));
+  showCamera(cameraNames[i]);
+}
+// A roller coaster can only be seen from the views that ride along with the cars.
+function viewAllowed(name: CameraName): boolean {
+  return !isCoaster() || ridesAlong(CAMERAS[name]);
+}
+// Picking a roller coaster in a view it doesn't allow switches to the first view it does; picking
+// another track afterwards goes back to that view.
+let viewBeforeCoaster: CameraName | null = null;
+function fitViewToTrack(): void {
+  if (!viewAllowed(cameraName)) {
+    viewBeforeCoaster = cameraName;
+    showCamera(cameraNames.find(viewAllowed) ?? cameraName);
+  } else if (!isCoaster() && viewBeforeCoaster) {
+    showCamera(viewBeforeCoaster);
+    viewBeforeCoaster = null;
+  } else showCamera(cameraName); // the view row's buttons follow the track
 }
 showCamera(CAMERA);
 
@@ -133,6 +155,7 @@ document.querySelector<HTMLDivElement>('#track-choices')!.append(...trackChoices
 function chooseTrack(name: TrackName): void {
   if (name !== currentTrack()) {
     setTrack(name);
+    fitViewToTrack();
     quitRace();
     resize(); // a track of another size (TRACKS: size) changes the arena
     placeCarsAtStart();

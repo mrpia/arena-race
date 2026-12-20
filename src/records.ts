@@ -4,13 +4,17 @@
 // every track shape: a new track starts a new record. So does every steering time (STEERING.time).
 // Records from before step 37 were all driven with steering time 0, which keeps the old keys.
 // Since step 41 the turbo (TURBO) makes laps faster, so its records end in ".turbo".
-import { ARENA, RACE, STEERING, TRACKS } from './config';
-import { currentTrack } from './track';
+// On a roller coaster (step 49) the slopes change the speed too, so changing COASTER's speeds also
+// starts a new record there.
+import { ARENA, COASTER, RACE, STEERING, TRACKS } from './config';
+import { currentTrack, isCoaster } from './track';
 
 // A short code for the picked track, which changes whenever its points change.
 function trackCode(): string {
+  const { gravity, engine, drag, brakes, minSpeed, maxSpeed } = COASTER;
+  const speeds = isCoaster() ? JSON.stringify([gravity, engine, drag, brakes, minSpeed, maxSpeed]) : '';
   let h = 0;
-  for (const ch of JSON.stringify(TRACKS[currentTrack()].points)) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  for (const ch of JSON.stringify(TRACKS[currentTrack()].points) + speeds) h = (h * 31 + ch.charCodeAt(0)) | 0;
   return (h >>> 0).toString(36);
 }
 

@@ -12,6 +12,13 @@ steering wheel turns over 0.3 s. Added 2026-11-21 by the adult as a general wish
 nothing chosen yet. The ideas, how driving works today and the side effects are in
 [driving-feel.md](driving-feel.md).
 
+## coaster-loop
+
+Step 50, chosen with step 49 (2026-12-20): a loop on the roller coaster. The car runs upside
+down at the top; the road's up turns with it (`coaster.ts` builds `up` from straight up today, so
+the loop needs its own), and the camera turns with the car. Skid marks are flat strips across the
+road and need checking upside down. The pillars skip spots where the road faces down.
+
 ## computer-opponent
 
 A car the computer drives, so one player has someone to race. In step 7 the kids chose racing

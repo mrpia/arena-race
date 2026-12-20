@@ -1172,3 +1172,44 @@ softer and sharper shadows, a dark patch under each car, realistic (PBR) materia
 - Ground colors: a sandy grey by day, brown-orange in the evening, violet at dusk, dark blue at night.
 - Checked: typecheck; 🚗 at noon, evening and night and 3D at noon, two players on grass.
 - Not checked: fps on the real card (it costs about the same as the old light), other floors.
+
+## 49. A roller coaster: spiral, roads on roads, a big drop (2026-12-20)
+
+**Asked:** a roller coaster track, only for the views behind and inside the car, with a spiral
+climb (two turns on top of each other), bridges on bridges, a big drop and even a loop, and the
+car sticks to the road like a magnet so it can't fall. Split in two steps, the loop is step 50.
+**Chosen by the kids:** gravity (faster downhill, slower uphill, never stopping), steering freely
+between the railings (drift and turbo work), the start on the floor.
+
+- Said before building: a track was a line on the floor with heights, so a loop (upside down, going
+  backward seen from above) didn't fit; a bridge over a bridge didn't exist; every car drove at the
+  same speed, so a drop wouldn't be felt; only 🚗 and 👀; 👀 upside down may make you a bit dizzy.
+- `coaster` in `TRACKS`, "Achterbahn", `size: 1.5`, with `coaster: true`. Its points are read as
+  a line in 3D (`coaster.ts`): the road knows at each spot which way is up for it and how much it
+  bends left or right. The cars don't drive across the floor there but along the road (`s` along
+  the lap, `side` across it), on the road unrolled flat: a car that doesn't steer follows the
+  road up and down, and only left and right bends need steering. Step 50's loop builds on that.
+- The layout: start on the floor, a spiral of 2¼ turns to the left climbing to 240 (three roads
+  above each other on the east side, 107 apart), along the top at 254, the drop on the left side
+  from 246 down to the floor over about 470 units, back to the start.
+- Gravity (`COASTER`): the slope speeds the car up or slows it down; below the normal speed the
+  engine pulls it back up, above it the air slows it down; never under 0.4 or over 2 times
+  `PLAYER_SPEED`. Measured with a test car: about 239 in the spiral (normal 260), 410 at the
+  bottom of the drop.
+- In 3D: the road with white edges, red and white railings and a slab under it; pillars at both
+  edges with a beam across, left out where they'd stand on a road below. No wall around the track
+  and no grass: the railings keep the cars on the road. Skid marks work on it.
+- The cameras ride along the road behind the car, bending with it, with the road's up as theirs,
+  and look along the road under the car: over the top you see sky, then the drop.
+- The view row: 2D and 3D are greyed out on the coaster; picking it in 2D or 3D switches to 🚗,
+  and picking another track goes back to the view from before. J and K skip 2D and 3D there.
+- Cars bump where they are on the road (along and across it), so cars on roads above each other
+  pass. The record key also includes `COASTER`'s speeds, so changing them starts a new record.
+- Checked: typecheck; a test car on autopilot for a lap each in lanes 0.2, 0.5, 0.8 at 1280×800
+  (25.5 to 27.3 s; the autopilot itself wobbles in some lanes, which then gives laps of 40 s with
+  many railing touches); 🚗 and 👀 in the spiral, at the top and on the drop, on grass and lava at
+  dusk; a two-player race start; the finish and a saved record; a resize to 1024×600 mid-race;
+  the figure 8 still drives.
+- Not checked: fps on the real card (pillars and the long road are new), the feel at full speed,
+  windows smaller than 1024×600 (the road gets narrow, like `narrow-bridge`), dizziness in 👀.
+

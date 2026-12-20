@@ -4,6 +4,7 @@ import {
   BRAKE_SPEED,
   BRIDGE,
   CAR,
+  COASTER,
   type Controls,
   DRIFT,
   OFF_TRACK_SPEED,
@@ -17,6 +18,7 @@ import {
   TURN_SPEED,
   WRONG_WAY,
 } from './config';
+import { add, bendBetween, type Coaster, cross, frameAt, scale, type Vec, wrap } from './coaster';
 import { isDown } from './input';
 import { addSkidMark } from './skidmarks';
 import { followRoad, getTrack, lapPosition, onTrack, type RoadSpot, startSpot, type Track, WALL_POST } from './track';
@@ -30,8 +32,8 @@ export interface PlayerOptions {
 }
 
 export class Player {
-  x: number;
-  y: number;
+  x = 0;
+  y = 0;
   angle: number; // which way the car points, in radians: 0 = right, PI / 2 = down
   vx = 0;
   vy = 0;
@@ -76,12 +78,34 @@ export class Player {
   // the car, shrinking to 0 at BRIDGE.squeeze, so the car slides toward the middle instead of jumping.
   private railSlack = 0;
   readonly controls: Controls[]; // any of these key sets steers the car
+  // On a roller coaster (coaster.ts) the car drives along its road instead of across the floor:
+  // `s` along the lap from the start/finish line, `side` to the right of the middle. Its angle and
+  // speed (angle, vx, vy) are on the road unrolled flat, where the road runs in the direction
+  // `roadTurned`: that turns as the road bends left or right, so a car that doesn't steer follows
+  // the road. x, y and z then say where the car is in the arena, and `pose` how it stands there.
+  s = 0;
+  side = 0;
+  private roadTurned = 0;
+  coasterSpeed = PLAYER_SPEED; // how fast the car goes, with the slopes (COASTER)
+  pose: { forward: Vec; up: Vec; right: Vec } | null = null; // in the scene's directions (y up)
+  private onCoaster: Coaster | null = null;
 
   constructor(
     public config: PlayerConfig,
     options: PlayerOptions = {},
   ) {
     this.controls = options.controls ?? [config.controls];
+    const coaster = getTrack().coaster;
+    if (coaster) {
+      // Just behind the start/finish line, like on the other tracks.
+      const lane = options.lane ?? config.lane;
+      this.s = wrap(-(CAR.length / 2 + 10), coaster.lap);
+      this.side = (lane - 0.5) * 2 * coaster.halfWidth;
+      this.roadTurned = this.angle = frameAt(coaster, this.s).turned;
+      this.raised = true;
+      this.placeOnCoaster();
+      return;
+    }
     const spot = startSpot(options.lane ?? config.lane);
     this.x = spot.x;
     this.y = spot.y;
@@ -91,7 +115,42 @@ export class Player {
 
   // How far round the track the car is: 0 at the start/finish line, going up to just under 1.
   lapPosition(): number {
+    if (this.onCoaster) return this.s / this.onCoaster.lap;
     return this.road ? lapPosition(this.road) : 0;
+  }
+
+  // The angle between the car's nose and the coaster's road, to the right (camera.ts).
+  get noseToRoad(): number {
+    return this.angle - this.roadTurned;
+  }
+
+  // Which way the car points, seen from above (like `angle` on a track on the floor).
+  get heading(): number {
+    return this.pose ? Math.atan2(this.pose.forward.z, this.pose.forward.x) : this.angle;
+  }
+
+  // Put the car where it is on the coaster's road: x, y, z and pose. When the arena changed size,
+  // the road with it, the car keeps the same share of the way round and its angle to the road.
+  placeOnCoaster(): void {
+    const coaster = getTrack().coaster;
+    if (!coaster) return;
+    const old = this.onCoaster;
+    if (old && old !== coaster) {
+      this.s = (this.s / old.lap) * coaster.lap;
+      const turn = frameAt(coaster, this.s).turned - this.roadTurned;
+      [this.vx, this.vy] = turnArrow(this.vx, this.vy, turn);
+      this.roadTurned += turn;
+      this.angle += turn;
+    }
+    this.onCoaster = coaster;
+    const road = frameAt(coaster, this.s);
+    const at = add(road.at, scale(road.right, this.side));
+    this.x = at.x;
+    this.y = at.z;
+    this.z = at.y;
+    const off = this.angle - this.roadTurned; // the nose's angle to the road, to the right
+    const forward = add(scale(road.forward, Math.cos(off)), scale(road.right, Math.sin(off)));
+    this.pose = { forward, up: road.up, right: cross(forward, road.up) };
   }
 
   // Where the car is on its own road. A car on the floor drives onto a ramp at its bottom end; the
@@ -150,6 +209,8 @@ export class Player {
     if (!asphalt) speed *= OFF_TRACK_SPEED;
     if (this.held('brake')) speed *= BRAKE_SPEED;
     if (this.turbo > 0) speed *= TURBO.speed;
+    const coaster = this.onCoaster;
+    if (coaster) speed = this.pullOnCoaster(coaster, speed, dt);
 
     if (this.bouncing > 0) {
       // Just crashed into a wall: the car bounces off and slides on as it was flung, then drives again.
@@ -163,20 +224,55 @@ export class Player {
       this.vy += (Math.sin(this.angle) * speed - this.vy) * blend;
     }
 
-    this.x += this.vx * dt;
-    this.y += this.vy * dt;
-    const road = this.findRoad();
-    if (this.raised) this.bounceOffRailings(road, dt);
+    if (coaster) this.driveOnCoaster(coaster, dt);
     else {
-      this.bounceOffBarrier();
-      this.bounceOffPosts(getTrack().walls, WALL_POST);
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      const road = this.findRoad();
+      if (this.raised) this.bounceOffRailings(road, dt);
+      else {
+        this.bounceOffBarrier();
+        this.bounceOffPosts(getTrack().walls, WALL_POST);
+      }
+      this.stayInArena();
+      this.findRoad();
     }
-    this.stayInArena();
-    this.findRoad();
     this.leaveSkidMarks(drifting && asphalt);
     this.chargeTurbo(drifting, asphalt, dt);
     this.leanBody(oldVx, oldVy, dt);
     this.watchDirection(dt);
+  }
+
+  // How fast the car goes on the coaster: the engine pulls it toward `wanted` (the normal speed, or
+  // the brake's or the turbo's), and the slope speeds it up or slows it down (COASTER).
+  private pullOnCoaster(coaster: Coaster, wanted: number, dt: number): number {
+    const road = frameAt(coaster, this.s);
+    const climb = road.climb * Math.cos(this.angle - this.roadTurned); // how steeply the car's nose points uphill
+    const v = this.coasterSpeed;
+    const rate = v < wanted ? COASTER.engine : this.held('brake') ? COASTER.brakes : COASTER.drag;
+    const next = v + (wanted - v) * Math.min(1, rate * dt) - COASTER.gravity * climb * dt;
+    this.coasterSpeed = Math.max(COASTER.minSpeed * PLAYER_SPEED, Math.min(COASTER.maxSpeed * PLAYER_SPEED, next));
+    return this.coasterSpeed;
+  }
+
+  // One step along the coaster's road. On the inside of a bend the car covers more of the road per
+  // unit driven, on the outside less. The railings on both edges keep it on the road.
+  private driveOnCoaster(coaster: Coaster, dt: number): void {
+    const [along, across] = turnArrow(this.vx, this.vy, -this.roadTurned); // along the road, and toward its right edge
+    const bend = bendBetween(coaster, this.s, 1); // to the right, per unit along the road
+    const ds = (along * dt) / Math.max(0.3, 1 - bend * this.side);
+    this.roadTurned += bendBetween(coaster, this.s, ds);
+    this.s = wrap(this.s + ds, coaster.lap);
+    this.side += across * dt;
+    const over = Math.abs(this.side) - railingRoom();
+    if (over > 0) {
+      const out = Math.sign(this.side); // toward the railing the car hit: 1 = the right one
+      this.side -= out * over;
+      this.hitWall(Math.sin(this.roadTurned) * out, -Math.cos(this.roadTurned) * out, over);
+      const left = Math.hypot(this.vx, this.vy); // rubbing along a railing slows the car
+      this.coasterSpeed = Math.max(COASTER.minSpeed * PLAYER_SPEED, Math.min(this.coasterSpeed, left));
+    }
+    this.placeOnCoaster();
   }
 
   // While the car really slides on the asphalt, the drift charges a turbo; letting go of the drift
@@ -212,8 +308,10 @@ export class Player {
   // where the car slides: bouncing back off a wall doesn't count, but standing turned round does.
   private watchDirection(dt: number): void {
     const road = this.road;
-    if (!road) return;
-    const along = Math.cos(this.angle) * road.direction.dx + Math.sin(this.angle) * road.direction.dy;
+    if (!road && !this.onCoaster) return;
+    const along = this.onCoaster
+      ? Math.cos(this.angle - this.roadTurned)
+      : Math.cos(this.angle) * road!.direction.dx + Math.sin(this.angle) * road!.direction.dy;
     const wrong = along < Math.cos((WRONG_WAY.angle * Math.PI) / 180);
     this.wrongWay = wrong ? this.wrongWay + dt : 0;
     if (this.wrongWay >= WRONG_WAY.grace + WRONG_WAY.time) this.turnRound(road);
@@ -227,13 +325,20 @@ export class Player {
 
   // Put the car in the middle of its own road, right beside where it is, pointing the way the track
   // runs, standing still. Its own road: a car under a bridge stays under it (followRoad).
-  private turnRound(road: RoadSpot): void {
-    const { middle } = getTrack();
-    const a = middle[road.index];
-    const b = middle[(road.index + 1) % middle.length];
-    this.x = a.x + (b.x - a.x) * road.t;
-    this.y = a.y + (b.y - a.y) * road.t;
-    this.angle = Math.atan2(road.direction.dy, road.direction.dx);
+  // On the coaster: in the middle of the road, pointing along it.
+  private turnRound(road: RoadSpot | null): void {
+    if (this.onCoaster || !road) {
+      this.side = 0;
+      this.angle = this.roadTurned;
+      this.coasterSpeed = PLAYER_SPEED;
+    } else {
+      const { middle } = getTrack();
+      const a = middle[road.index];
+      const b = middle[(road.index + 1) % middle.length];
+      this.x = a.x + (b.x - a.x) * road.t;
+      this.y = a.y + (b.y - a.y) * road.t;
+      this.angle = Math.atan2(road.direction.dy, road.direction.dx);
+    }
     this.vx = 0;
     this.vy = 0;
     this.bouncing = 0;
@@ -243,7 +348,8 @@ export class Player {
     this.lastWheels = null; // no skid mark across to the new spot
     this.driftCharge = this.turbo = 0;
     this.wrongWay = 0;
-    this.findRoad();
+    if (this.onCoaster) this.placeOnCoaster();
+    else this.findRoad();
   }
 
   // The body leans against how the car's speed changed in this step, like a real car on its
@@ -277,7 +383,13 @@ export class Player {
     const side = CAR.width / 2;
     const cos = Math.cos(this.angle);
     const sin = Math.sin(this.angle);
+    const pose = this.pose;
     const wheel = (s: number): Spot => {
+      if (pose) {
+        // On the coaster: from the car's middle along its own directions.
+        const at = add(add({ x: this.x, y: this.z, z: this.y }, scale(pose.forward, back)), scale(pose.right, s));
+        return { x: at.x, y: at.z, z: at.y };
+      }
       const x = this.x + cos * back - sin * s;
       const y = this.y + sin * back + cos * s;
       // On a ramp the back wheels sit a little lower or higher than the middle of the car.
@@ -350,10 +462,18 @@ export class Player {
   }
 
   stayInArena(): void {
+    if (this.onCoaster) return; // on the coaster's road, the railings keep the car in
     const r = this.radius;
     this.x = Math.min(Math.max(this.x, r), ARENA.width - r);
     this.y = Math.min(Math.max(this.y, r), ARENA.height - r);
   }
+}
+
+// An arrow (x, y) on the floor turned by `angle` radians, toward +y (to the right, seen from above).
+function turnArrow(x: number, y: number, angle: number): [number, number] {
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  return [x * cos - y * sin, x * sin + y * cos];
 }
 
 // How far a car's middle gets from the middle of a ramp or a bridge before it touches a railing.
@@ -374,6 +494,11 @@ function spring(angle: number, speed: number, target: number, dt: number): [numb
 // Push two overlapping players apart so they can bump but not overlap. A car on a bridge and a car
 // under it pass each other.
 export function separate(a: Player, b: Player): void {
+  const coaster = getTrack().coaster;
+  if (coaster) {
+    separateOnCoaster(a, b, coaster);
+    return;
+  }
   if (Math.abs(a.z - b.z) > CAR.rideHeight + CAR.height) return;
   const dx = b.x - a.x;
   const dy = b.y - a.y;
@@ -389,4 +514,22 @@ export function separate(a: Player, b: Player): void {
   b.y += (ny * overlap) / 2;
   a.stayInArena();
   b.stayInArena();
+}
+
+// On the coaster, cars bump where they are on the road: along it and across it. Two cars on roads
+// above each other are far apart along the road, so they pass.
+function separateOnCoaster(a: Player, b: Player, coaster: Coaster): void {
+  const half = coaster.lap / 2;
+  const along = wrap(b.s - a.s + half, coaster.lap) - half;
+  const across = b.side - a.side;
+  const dist = Math.hypot(along, across) || 0.0001;
+  const overlap = a.radius + b.radius - dist;
+  if (overlap <= 0) return;
+  const [na, nc] = [along / dist, across / dist];
+  a.s = wrap(a.s - (na * overlap) / 2, coaster.lap);
+  a.side -= (nc * overlap) / 2;
+  b.s = wrap(b.s + (na * overlap) / 2, coaster.lap);
+  b.side += (nc * overlap) / 2;
+  a.placeOnCoaster();
+  b.placeOnCoaster();
 }

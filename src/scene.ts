@@ -39,10 +39,12 @@ import {
 } from 'three';
 import { currentCamera, ridesAlong, screenParts } from './camera';
 import { buildCar, placeCar, setHeadlights } from './cars';
+import { type Coaster, frameAt, spotOnRoad } from './coaster';
 import {
   ARENA,
   BARRIER,
   BRIDGE,
+  COASTER,
   COLORS,
   type PlayerConfig,
   SCENE,
@@ -175,6 +177,8 @@ const roadPaint = new MeshLambertMaterial({
 });
 const railingPaint = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
 const concrete = new MeshLambertMaterial({ color: BRIDGE.colors.sides, side: DoubleSide });
+const coasterUnderside = new MeshLambertMaterial({ color: COASTER.colors.underside, side: DoubleSide });
+const coasterSteel = new MeshLambertMaterial({ color: COASTER.colors.pillars });
 
 // The track on the floor (floors/track.ts), as flat shapes lying exactly on the floor: their
 // edges stay sharp however close the camera gets, where a picture would get blurry. Shapes lying in
@@ -232,6 +236,7 @@ function build(track: Track): void {
   buildBarrier(track);
   buildTrackOnFloor(track);
   buildBridges(track);
+  if (track.coaster) buildCoasterRoad(track.coaster);
 
   builtFor = track;
 }
@@ -353,6 +358,7 @@ class Shapes {
 function buildTrackOnFloor(track: Track): void {
   for (const old of trackOnFloor.children) (old as Mesh).geometry.dispose();
   trackOnFloor.clear();
+  if (track.coaster) return; // its road is all in 3D, even where it lies on the floor (buildCoasterRoad)
   trackLayers(track).forEach((shapes, layer) => {
     const corners: number[] = [];
     const colors: number[] = [];
@@ -388,6 +394,7 @@ function buildTrackOnFloor(track: Track): void {
 function buildBridges(track: Track): void {
   for (const old of bridges.children) (old as Mesh).geometry.dispose();
   bridges.clear();
+  if (track.coaster) return;
   const { middle, directions, heights, halfWidth } = track;
   const n = middle.length;
   const edge = new Color(TRACK.colors.edge);
@@ -458,6 +465,104 @@ function buildBridges(track: Track): void {
   }
 
   if (road.corners.length > 0) bridges.add(road.mesh(roadPaint), rails.mesh(railingPaint), sides.mesh(concrete));
+}
+
+// The roller coaster (coaster.ts): the road with white edges, red and white railings and the
+// checkered start/finish line, a slab COASTER.deck thick under it, and pillars at both edges with a
+// beam across under the road. A pillar that would stand on a road below is left out, so roads can
+// lie above each other.
+function buildCoasterRoad(c: Coaster): void {
+  const { points, right, up, halfWidth } = c;
+  const m = points.length;
+  const edge = new Color(TRACK.colors.edge);
+  const asphalt = new Color(TRACK.colors.asphalt);
+  const railing = BRIDGE.colors.railing.map((color) => new Color(color));
+  const road = new Shapes();
+  const rails = new Shapes();
+  const under = new Shapes();
+  // The spot `side` to the right of point i and `lift` above the road, as a corner in the scene.
+  const at = (i: number, side: number, lift = 0) => {
+    const [p, r, u] = [points[i % m], right[i % m], up[i % m]];
+    return [p.x + r.x * side + u.x * lift, p.y + r.y * side + u.y * lift, p.z + r.z * side + u.z * lift];
+  };
+  const lines = [-halfWidth, -halfWidth + TRACK.edgeLine, halfWidth - TRACK.edgeLine, halfWidth];
+  const deck = -COASTER.deck;
+  for (let i = 0; i < m; i++) {
+    const j = i + 1;
+    for (let l = 0; l < 3; l++) {
+      const [s1, s2] = [lines[l], lines[l + 1]];
+      road.quad(at(i, s1), at(j, s1), at(j, s2), at(i, s2), l === 1 ? asphalt : edge);
+    }
+    for (const side of [-halfWidth, halfWidth]) {
+      rails.quad(at(i, side), at(j, side), at(j, side, BRIDGE.railing), at(i, side, BRIDGE.railing), railing[i % 2]);
+      under.quad(at(i, side, deck), at(j, side, deck), at(j, side), at(i, side));
+    }
+    under.quad(at(i, -halfWidth, deck), at(j, -halfWidth, deck), at(j, halfWidth, deck), at(i, halfWidth, deck));
+  }
+  // The start/finish line: a checkered band across the road, two squares deep, just on top of it.
+  const across = 8;
+  const size = (2 * halfWidth) / across;
+  const corner = (s: number, side: number) => {
+    const p = spotOnRoad(c, s, side, 0.3);
+    return [p.x, p.y, p.z];
+  };
+  for (let row = 0; row < 2; row++) {
+    for (let col = 0; col < across; col++) {
+      const [f, side] = [(row - 1) * size, -halfWidth + col * size];
+      const color = new Color(TRACK.colors.checker[(row + col) % 2]);
+      road.quad(corner(f, side), corner(f + size, side), corner(f + size, side + size), corner(f, side + size), color);
+    }
+  }
+  bridges.add(road.mesh(roadPaint), rails.mesh(railingPaint), under.mesh(coasterUnderside));
+
+  // Pillars, from the floor up to a beam under the road, at both edges.
+  const { radius, every } = COASTER.pillar;
+  const out = halfWidth + radius + 3;
+  const beam = 5;
+  const posts: { x: number; z: number; height: number }[] = [];
+  const beams: Matrix4[] = [];
+  // Is there a road lower than `height` within reach of the pillar at (x, z)?
+  const onRoadBelow = (x: number, z: number, height: number) =>
+    points.some((a, i) => {
+      const b = points[(i + 1) % m];
+      if (Math.max(a.y, b.y) > height - 1) return false;
+      return distToSegment(x, z, a, b) < halfWidth + radius + 2;
+    });
+  for (let s = every / 2; s < c.lap; s += every) {
+    const f = frameAt(c, s);
+    const top = f.at.y - COASTER.deck - beam; // the bottom of the beam
+    if (top < 8 || f.up.y < 0.5) continue;
+    let any = false;
+    for (const side of [-out, out]) {
+      const x = f.at.x + f.right.x * side;
+      const z = f.at.z + f.right.z * side;
+      if (onRoadBelow(x, z, top)) continue;
+      posts.push({ x, z, height: top + beam });
+      any = true;
+    }
+    if (!any) continue;
+    // The beam: a box across the road, turned to lie square under it.
+    const look = new Matrix4().lookAt(new Vector3(0, 0, 0), new Vector3(f.right.x, f.right.y, f.right.z), new Vector3(0, 1, 0));
+    beams.push(new Matrix4().makeTranslation(f.at.x, top + beam / 2, f.at.z).multiply(look).scale(new Vector3(2 * radius, beam, 2 * out)));
+  }
+  const pillarShape = new CylinderGeometry(radius, radius, 1, 10).translate(0, 0.5, 0);
+  const pillars = new InstancedMesh(pillarShape, coasterSteel, posts.length);
+  posts.forEach((p, i) => pillars.setMatrixAt(i, new Matrix4().makeTranslation(p.x, 0, p.z).scale(new Vector3(1, p.height, 1))));
+  const beamShape = new BoxGeometry(1, 1, 1);
+  const crossBeams = new InstancedMesh(beamShape, coasterSteel, beams.length);
+  beams.forEach((b, i) => crossBeams.setMatrixAt(i, b));
+  for (const mesh of [pillars, crossBeams]) {
+    mesh.castShadow = mesh.receiveShadow = true;
+    bridges.add(mesh);
+  }
+}
+
+// How far (x, z) on the floor is from the line between a and b, seen from above.
+function distToSegment(x: number, z: number, a: { x: number; z: number }, b: { x: number; z: number }): number {
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const k = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(x - (a.x + dx * k), z - (a.z + dz * k));
 }
 
 // Lay the floor's shapes and its glow on the floor. Only when the floor or the arena changes.

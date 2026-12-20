@@ -7,6 +7,7 @@ import {
   CylinderGeometry,
   ExtrudeGeometry,
   Group,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
@@ -14,6 +15,7 @@ import {
   Shape,
   SphereGeometry,
   SpotLight,
+  Vector3,
 } from 'three';
 import { CAR, PLAYERS, type PlayerConfig, TURBO } from './config';
 import { cssColor } from './cssColor';
@@ -195,6 +197,8 @@ export function buildCar(config: PlayerConfig): Group {
   return car;
 }
 
+const standing = new Matrix4(); // how a car on the coaster stands (placeCar)
+
 // The layer of this player's driver and windshield: 1 for player 1, 2 for player 2. Layer 0 has
 // everything else.
 export function carLayer(config: PlayerConfig): number {
@@ -204,13 +208,19 @@ export function carLayer(config: PlayerConfig): number {
 // Move the car to where the player is now, point its front wheels where it steers, and lean its body.
 // On a ramp the whole car tips with the road: nose up going uphill, and sideways when the road
 // slopes down to one side of the car.
+// On a roller coaster the car stands on the road however the road lies (Player.pose).
 export function placeCar(car: Group, p: Player): void {
   car.position.set(p.x, p.z, p.y);
-  car.rotation.y = -p.angle; // turning toward +y on the floor is turning the other way round the scene's up axis
-  const cos = Math.cos(p.angle);
-  const sin = Math.sin(p.angle);
-  car.rotation.z = Math.atan(p.slope.x * cos + p.slope.y * sin); // the road climbs this much toward the nose
-  car.rotation.x = -Math.atan(-p.slope.x * sin + p.slope.y * cos); // and this much toward the car's right side
+  if (p.pose) {
+    const { forward: f, up: u, right: r } = p.pose;
+    car.quaternion.setFromRotationMatrix(standing.makeBasis(new Vector3(f.x, f.y, f.z), new Vector3(u.x, u.y, u.z), new Vector3(r.x, r.y, r.z)));
+  } else {
+    car.rotation.y = -p.angle; // turning toward +y on the floor is turning the other way round the scene's up axis
+    const cos = Math.cos(p.angle);
+    const sin = Math.sin(p.angle);
+    car.rotation.z = Math.atan(p.slope.x * cos + p.slope.y * sin); // the road climbs this much toward the nose
+    car.rotation.x = -Math.atan(-p.slope.x * sin + p.slope.y * cos); // and this much toward the car's right side
+  }
   const parts = movingParts.get(car);
   if (!parts) return;
   const steer = -p.wheelTurn * ((CAR.steer.angle * Math.PI) / 180); // the same way round as the car itself

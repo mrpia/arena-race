@@ -515,6 +515,50 @@ export const TRACKS = {
       [0.444, 0.125],
     ] as TrackPoints,
   },
+  coaster: {
+    name: 'Achterbahn',
+    // A roller coaster (COASTER): the road runs through the air on pillars and the cars stick to it
+    // like magnets. Heights are free here (no ramps or railings rules as on the floor), and the road
+    // can lie over itself as often as it likes, as long as each road is far enough above the one
+    // below (a car is about 23 high, the camera behind it 65). Only the riding views (🚗, 👀).
+    coaster: true,
+    size: 1.5,
+    points: [
+      [0.22, 0.85, 0], // start/finish line, on the floor
+      [0.36, 0.85, 0],
+      [0.5, 0.84, 0],
+      [0.72, 0.82, 0], // the spiral: two and a quarter turns to the left, climbing all the way
+      [0.833, 0.744, 13],
+      [0.88, 0.56, 27],
+      [0.833, 0.376, 40],
+      [0.72, 0.3, 53],
+      [0.607, 0.376, 67],
+      [0.56, 0.56, 80],
+      [0.607, 0.744, 93],
+      [0.72, 0.82, 107], // second turn, right above the first
+      [0.833, 0.744, 120],
+      [0.88, 0.56, 133],
+      [0.833, 0.376, 147],
+      [0.72, 0.3, 160],
+      [0.607, 0.376, 173],
+      [0.56, 0.56, 187],
+      [0.607, 0.744, 200],
+      [0.72, 0.82, 213], // third floor
+      [0.833, 0.744, 227],
+      [0.88, 0.56, 240], // out of the spiral, over the two turns below
+      [0.885, 0.3, 248],
+      [0.84, 0.12, 252], // along the top, high up
+      [0.7, 0.07, 254],
+      [0.5, 0.07, 254],
+      [0.32, 0.08, 252],
+      [0.2, 0.12, 246],
+      [0.13, 0.22, 225], // the big drop
+      [0.105, 0.38, 160],
+      [0.1, 0.55, 55],
+      [0.11, 0.68, 5],
+      [0.14, 0.79, 0], // back on the floor
+    ] as TrackPoints,
+  },
 };
 export type TrackName = keyof typeof TRACKS;
 export const FIRST_TRACK: TrackName = 'f1'; // the track the page opens with
@@ -549,6 +593,25 @@ export const BRIDGE = {
   colors: {
     sides: '#a8a49b', // concrete: the sides of a ramp, under a bridge, and the walls beside the road under it
     railing: ['#d62828', '#f1f1f1'],
+  },
+};
+
+// The roller coaster (TRACKS with coaster: true). Cars stick to the road like magnets and can't fall
+// off; railings on both edges keep them on it. Going downhill makes them faster and going uphill
+// slower (gravity), but never slower than minSpeed. Speeds are compared to PLAYER_SPEED.
+// Racing alone, it keeps its own record like every track.
+export const COASTER = {
+  gravity: 300, // how strongly the slope speeds the car up or slows it down, in world units per second per second
+  engine: 1, // below the normal speed, the engine brings the car back toward it: 1 = about a second, more = quicker
+  drag: 0.5, // above the normal speed (after a drop), the air slows the car back toward it: less = it keeps its speed longer
+  brakes: 3, // holding the brake above the brake speed slows the car this quickly
+  minSpeed: 0.4, // the magnet never lets the car get slower than this
+  maxSpeed: 2, // nor faster than this
+  deck: 8, // how thick the road is
+  pillar: { radius: 4, every: 70 }, // the pillars it stands on, at both edges, about this far apart along the road
+  colors: {
+    pillars: '#c9c4ba',
+    underside: '#8d8a83',
   },
 };
 

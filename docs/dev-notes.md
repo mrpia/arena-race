@@ -110,6 +110,11 @@ fell into. The rules for working on the game are in [CLAUDE.md](../CLAUDE.md).
   `followed` (`getTrack()`) and `raised`, and call `findRoad()`. Setting `along` first keeps a
   car moved to the road under the bridge from being taken for one on it. In a two-player race J
   and K don't switch the view; call `setCamera()` from `camera.ts`.
+- On the roller coaster (step 49) a car is placed by `s` and `side` (`placeOnCoaster()`), not by
+  x and y. To look at a game car at a spot, wrap `Player.prototype.placeOnCoaster` before picking
+  the track so it adds `this` to a set on `window`, then set `s` and `side` and call it. An
+  autopilot that steers from `side` and `noseToRoad` works; a jumpy one (big gains, steering at
+  once) swings from railing to railing and gives 40 s laps instead of 26.
 - To test like a phone (the keyboard hint), turn on touch emulation through a CDP session
   (`Emulation.setTouchEmulationEnabled`), then reload: `pointer: coarse` matches after that.
   Emulation left on by one run was still on in the next, so close the browser afterwards.

@@ -1,9 +1,9 @@
 # Arena Race
 
 A race car game for one or two players on one keyboard: two cars race three laps round a
-track, or one races alone against the clock. Four tracks: a Formula 1 track, a figure 8
-with a bridge, a big round twice the size of the window, and the spaghetti track, tied in a knot
-with five bridges. Watch from above, or ride along behind the car or in the driver's seat.
+track, or one races alone against the clock. Five tracks: a Formula 1 track, a figure 8
+with a bridge, a big round twice the size of the window, the spaghetti track, tied in a knot
+with five bridges, and a roller coaster with a spiral and a big drop. Watch from above, or ride along behind the car or in the driver's seat.
 
 Play it at https://arena-race.mrpia.ch (you need a keyboard).
 
@@ -61,7 +61,7 @@ for 1, 1.5 or 2 s at 1.4 times the speed, with a flame out of the back and "Turb
 
 The track row under START shows a small map of each track in `TRACKS` in `config.ts`: the
 Formula 1 track (`f1`, the one the page opens with, `FIRST_TRACK`), the figure 8 (`eight`), the
-big round (`big`) and the spaghetti track (`spaghetti`). Each track runs through its points, given as fractions of the arena. Move them
+big round (`big`), the spaghetti track (`spaghetti`) and the roller coaster (`coaster`). Each track runs through its points, given as fractions of the arena. Move them
 to build your own track: points close together make a tight corner. A track's `size` makes its
 arena bigger than the window: the big round has `size: 2`, twice as wide and twice as high, so a
 lap takes about 30 s instead of 11 (1280×800 window). The road and the cars keep their size; 2D
@@ -80,6 +80,16 @@ fits under. `BRIDGE` in `config.ts` has the sizes and colors. Any track can get 
 this way; where a track crosses itself, one of the two roads must be lifted, or the cars can jump
 across. The spaghetti track crosses itself five times: at each crossing one road goes over and
 the other under, and going round it's over, under, over, under.
+
+The roller coaster (`coaster: true` in `TRACKS`, "Achterbahn") is a road in the air on pillars,
+and the cars stick to it like magnets: they can't fall off, and railings on both edges keep them on
+it. It starts on the floor, climbs a spiral of two and a quarter turns (three roads above each
+other), runs along the top at 254 and comes down a big drop to the start. Downhill the cars get
+faster and uphill a little slower (`COASTER` in `config.ts`: gravity, how quickly the engine and
+the air bring the speed back to normal, the slowest and fastest speed). Its heights are free, and
+the road may lie over itself as often as it likes if each road is high enough above the one below.
+It can only be watched from the riding views (🚗, 👀): picking it in 2D or 3D switches to 🚗, and
+picking another track afterwards goes back. A lap takes about 26 s at 1280×800.
 
 A low concrete wall (`BARRIER` in `config.ts`) runs around the whole track, with a strip of
 grass in between. It's placed automatically from the track's shape, also between two
@@ -111,9 +121,10 @@ example prompts for two-player games in general are in arena-starter's
 
 - `src/config.ts` – players, emojis, colors, speed, keys, camera views, tracks, floors. Start here.
 - `src/race.ts` – how far the race has got (start button, countdown, racing, finished), counting laps and picking the winner.
-- `src/player.ts` – driving, steering, braking, drifting, driving up ramps, bouncing off the walls and railings, bumping into each other.
+- `src/player.ts` – driving, steering, braking, drifting, driving up ramps, bouncing off the walls and railings, bumping into each other, and driving along the roller coaster with gravity.
 - `src/skidmarks.ts` – the skid marks drifting cars leave behind.
 - `src/records.ts` – the best one-player time per track and steering time, kept in the browser.
+- `src/coaster.ts` – the roller coaster's road in 3D: where it is at each spot along the lap, which way is up for it, and how much it bends left or right.
 - `src/track.ts` – the picked track's shape: a smooth loop through its points with a height at every spot, whether a spot is on the asphalt, where each car is on its own road, and where the wall around the track and the walls along ramps and under bridges go.
 - `src/scene.ts` – the 3D scene: the floor, the ramps and bridges, the wall around the track, the skid marks, the sun or moon and its shadows, and the sky.
 - `src/cars.ts` – what a car looks like in 3D, with a white helmet for the driver, tipped with the road on a ramp.
