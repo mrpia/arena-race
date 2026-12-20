@@ -56,7 +56,7 @@ through the corner, about as tight as braking but faster, and leaves skid marks 
 asphalt (`DRIFT`, `SKID_MARKS`). The longer a drift really slides, the bigger the turbo it charges:
 sparks fly from the back wheels, yellow, then orange, then red. Let go of drift and the turbo fires
 for 1, 1.5 or 2 s at 1.4 times the speed, with a flame out of the back and "Turbo!",
-"Super-Turbo!" or "Mega-Turbo!" on the screen. Drifting again or hitting the tires ends it
+"Super-Turbo!" or "Mega-Turbo!" on the screen. Drifting again or crashing into a wall ends it
 (`TURBO`). Up isn't used yet.
 
 The track row under START shows a small map of each track in `TRACKS` in `config.ts`: the
@@ -81,11 +81,13 @@ this way; where a track crosses itself, one of the two roads must be lifted, or 
 across. The spaghetti track crosses itself five times: at each crossing one road goes over and
 the other under, and going round it's over, under, over, under.
 
-Walls of old tires (`TIRES` in `config.ts`) run around the whole track, with a strip of
-grass in between. They're placed automatically from the track's shape, also between two
-parts of the track that come close, so there's no shortcut across the grass. Drive into
-them and you bounce back. Beside the road under a bridge they keep back as far as the walls
-under it, so the way in is as wide as the way under.
+A low concrete wall (`BARRIER` in `config.ts`) runs around the whole track, with a strip of
+grass in between. It's placed automatically from the track's shape, also between two
+parts of the track that come close, so there's no shortcut across the grass. Brush against
+it and you slide along it; drive into it head-on and you bounce off a little (`BARRIER.bounce`).
+Only a hard hit (`BARRIER.crash`) takes the wheel away for a moment and ends a turbo. The
+railings on bridges and the walls along ramps work the same way. Beside the road under a
+bridge the wall keeps back as far as the walls under it, so the way in is as wide as the way under.
 
 Press the key left of `1` (`§` on Swiss keyboards, `` ` `` on US ones) to show which
 keys are held. Use it to check that your keyboard registers both players at once
@@ -109,11 +111,11 @@ example prompts for two-player games in general are in arena-starter's
 
 - `src/config.ts` – players, emojis, colors, speed, keys, camera views, tracks, floors. Start here.
 - `src/race.ts` – how far the race has got (start button, countdown, racing, finished), counting laps and picking the winner.
-- `src/player.ts` – driving, steering, braking, drifting, driving up ramps, bouncing off tires, walls and railings, bumping into each other.
+- `src/player.ts` – driving, steering, braking, drifting, driving up ramps, bouncing off the walls and railings, bumping into each other.
 - `src/skidmarks.ts` – the skid marks drifting cars leave behind.
 - `src/records.ts` – the best one-player time per track and steering time, kept in the browser.
-- `src/track.ts` – the picked track's shape: a smooth loop through its points with a height at every spot, whether a spot is on the asphalt, where each car is on its own road, and where the tire walls and the walls along ramps and under bridges go.
-- `src/scene.ts` – the 3D scene: the floor, the ramps and bridges, the tire walls, the skid marks, the sun and its shadows.
+- `src/track.ts` – the picked track's shape: a smooth loop through its points with a height at every spot, whether a spot is on the asphalt, where each car is on its own road, and where the wall around the track and the walls along ramps and under bridges go.
+- `src/scene.ts` – the 3D scene: the floor, the ramps and bridges, the wall around the track, the skid marks, the sun and its shadows.
 - `src/cars.ts` – what a car looks like in 3D, with a white helmet for the driver, tipped with the road on a ramp.
 - `src/camera.ts` – the 2D and 3D cameras, aimed and zoomed so the floor fits the window, the cameras riding along with each car (ducking under bridges), and the split screen.
 - `src/hud.ts` – names, laps, keys, stopwatch, countdown, results and the track map in split screen, drawn flat on top of the scene, and the small maps in the track row.
@@ -133,7 +135,7 @@ the race; in a two-player race they do nothing until the finish, so nobody switc
 player's half. `CAMERA` in `config.ts` sets the view the game starts in, and `CAMERAS` how each view
 looks: tilt and perspective, or how far behind and how high the camera rides, and how
 quickly it swings round. `SCENE` sets where the sun shines from, how dark the shadows are
-and how thick the floor is; `CAR` and `TIRES` how tall cars and tire walls are, and `CAR.steer` how far the front
+and how thick the floor is; `CAR` and `BARRIER` how tall cars and the wall around the track are, and `CAR.steer` how far the front
 wheels turn when you steer, and `CAR.lean` how far the body leans in turns and when speeding up
 or slowing down (both only a look: they don't change how the car drives).
 

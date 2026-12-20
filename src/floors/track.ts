@@ -1,9 +1,9 @@
 // The race track lying on the floor, as flat shapes in world units: kerbs, white edges, asphalt, the
-// start/finish line, and the floor under each tire. scene.ts turns them into 3D shapes lying just on
+// start/finish line. scene.ts turns them into 3D shapes lying just on
 // top of the floor's shapes, so their edges stay sharp however close the camera gets (step 34).
-// The tire walls stand on the floor in 3D (scene.ts), and so do ramps and bridges: only the road
+// The wall around the track stands on the floor in 3D (scene.ts), and so do ramps and bridges: only the road
 // lying on the floor is here. Its shape comes from track.ts.
-import { TIRES, TRACK } from '../config';
+import { TRACK } from '../config';
 import { isRaised, type Track, trackDirection, type TrackPoint } from '../track';
 
 // A flat shape with no dents (any two of its corners can be joined by a line inside it).
@@ -14,10 +14,10 @@ export interface FlatShape {
 
 // The shapes in layers, bottom first: each layer lies on top of the ones before it.
 export function trackLayers(track: Track): FlatShape[][] {
-  const { middle, halfWidth, tires } = track;
+  const { middle, halfWidth } = track;
   const colors = TRACK.colors;
   return [
-    [...underTires(tires), ...kerbs(track)],
+    kerbs(track),
     // The white layer is a little wider than the asphalt on top of it, so it peeks out as the edge lines.
     band(track, halfWidth, colors.edge),
     band(track, halfWidth - TRACK.edgeLine, colors.asphalt),
@@ -52,12 +52,6 @@ function band(track: Track, r: number, color: string): FlatShape[] {
     shapes.push({ color, corners: [offset(a, dirA, 0, -r), offset(b, dirB, 0, -r), offset(b, dirB, 0, r), offset(a, dirA, 0, r)] });
   }
   return shapes;
-}
-
-// The floor under each tire, which you see through the hole in the middle.
-function underTires(tires: TrackPoint[]): FlatShape[] {
-  const r = TIRES.radius * 0.6;
-  return tires.map((t) => ({ color: TIRES.colors.inside, corners: circle(t.x, t.y, r, 10) }));
 }
 
 // A point `forward` along the track and `side` to its right, starting from p.

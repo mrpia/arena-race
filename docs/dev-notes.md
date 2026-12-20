@@ -27,8 +27,8 @@ fell into. The rules for working on the game are in [CLAUDE.md](../CLAUDE.md).
   `player.update(1 / 60)` in a loop inside `page.evaluate`. Give the test car its own keys
   (for example KeyH, KeyL, KeyU, KeyI; not J and K, which switch the view) and
   don't start a race, so the game's own cars stay put.
-- To measure steering without grass or walls, set `halfWidth = 1e4` and `tires.length = 0` on
-  the cached object from `getTrack()`, then reload the page afterwards. The 3D tires stay
+- To measure steering without grass or walls, set `halfWidth = 1e4` and `barrier.pieces.length = 0`
+  on the cached object from `getTrack()`, then reload the page afterwards. The 3D wall stays
   visible (the scene only rebuilds when the arena changes size); only the bouncing is gone.
 - The test browser has no graphics card: WebGL runs in software (SwiftShader, check with
   `WEBGL_debug_renderer_info`). The game draws about 5 frames per second there, the old canvas
@@ -72,8 +72,8 @@ fell into. The rules for working on the game are in [CLAUDE.md](../CLAUDE.md).
 - To find what a frame spends its time on, take a CPU profile through a CDP session
   (`Profiler.start`, wait, `Profiler.stop`) and add up self time per function. In step 17,
   JavaScript was about 1% and "(program)" the rest: waiting for the software renderer.
-- Leak test for the tire walls: on a 4-unit grid, mark every spot a car's middle can reach
-  (inside the arena, at least car radius plus tire radius from every tire). Cut the track at
+- Leak test for the tire walls (since step 43 the wall around the track, which stands on the same spots and covers more): on a 4-unit grid, mark every spot a car's middle can reach
+  (inside the arena, at least car radius plus tire radius from every tire; for the wall, from every piece). Cut the track at
   16 places with short lines across it. For every pair of cuts, flood-fill from between them.
   If the fill reaches the stretch on the other side, there's a way around, which means a
   shortcut. Two traps from the first attempt: cutting by "nearest track point" leaves holes
@@ -85,7 +85,7 @@ fell into. The rules for working on the game are in [CLAUDE.md](../CLAUDE.md).
   raised road's outline, except beside a road passing under it (`halfWidth + BRIDGE.underpass`
   from that road's middle). Put cuts only on the floor, away from crossings, so a bridge always
   lies inside one of the two ranges and needs no modeling. Count a leak only if it skips more
-  than `2 × (halfWidth + TIRES.runoff)` along the track: the tire walls allow cutting across
+  than `2 × (halfWidth + BARRIER.runoff)` along the track: the tire walls allow cutting across
   less than that on the grass inside a tight corner, and in step 31 a short range between two
   cuts in one corner of the figure 8 was reported as a leak until this rule went in. Check the
   test isn't blind: treat the crossing as flat (no walls, no raised outlines) and it must leak.
@@ -93,7 +93,7 @@ fell into. The rules for working on the game are in [CLAUDE.md](../CLAUDE.md).
   few cuts fit on the floor: with the cuts as before, flood-fill the reachable floor once and
   label every spot near the middle of the road (closer than half the road's width) with how far
   along the track its nearest floor point is. A part of the floor that is fine covers one stretch
-  of track; if its labels have two gaps longer than `2 × (halfWidth + TIRES.runoff)`, it joins
+  of track; if its labels have two gaps longer than `2 × (halfWidth + BARRIER.runoff)`, it joins
   two stretches: a shortcut. Label by the nearest point on the floor only, or the road under a
   bridge gets the bridge's labels. Same blind check: crossings made flat must leak (they did).
   The big round passed it too, at 1280×800.
@@ -158,14 +158,24 @@ is in world units.
 - Body lean (step 27, `CAR.lean` 6, 3, 8): 6° out of a full-lock turn at full speed, 5.7° once
   steady; nose down 2.9° braking; nose up 5.8° after "LOS!". Simulated: 6.3° drifting, about 3°
   onto the grass, 8° (the most) into a tire. Back to level within about 0.5 s.
-- Track width: 16% of the arena height. Tires sit 40 units from the track's edge; a car's
-  middle gets about 14 units onto the grass before it touches them.
+- Track width: 16% of the arena height. The wall (the tires until step 43) stands 40 units from the
+  track's edge; a car's middle gets about 7 units onto the grass before it touches it.
+- Hitting the wall (step 43, `BARRIER` 0.3, 0.3, 0.6, 0.25), a test car driving straight at the
+  arena's edge at full speed with no keys held: at 10°, 20° and 30° it slides along at 240, 213 and
+  177; at 45°, 60° and 90° it crashes, bounces 17 to 20 units off and slides at 114, 76 and 72, then
+  drives back into the wall (its nose still points there). On the figure 8's bridge, 10° and 20°
+  into the railing slide along at 260 and 211, 45° bounces off at 125. Pieces of the wall are never
+  closer to a road on the floor than its spots (64, 69, 45 and 48 units from the middle of the
+  road on the four tracks at 1280×800).
 - The built game is about 161 kB gzipped (615 kB before gzip; 157 and 607 before step 31),
   almost all of it three.js: `index.html` and one JS file. Before three.js (step 17) it was
   about 12 kB.
-- The 3D scene at 1280×800: 348 tires, 696 rings stacked two high, about 118,000 triangles and
+- The 3D scene at 1280×800 (until step 43): 348 tires, 696 rings stacked two high, about 118,000 triangles and
   21 draw calls per frame, plus the same again for the shadows. In split screen the scene is drawn
   twice per frame and the shadows once.
+- Since step 43 the tires are a concrete wall: on F1 at 1280×800, 348 spots and 350 pieces, worked
+  out at about 27,000 triangles instead of about 117,000 for the rings (counted from the shapes,
+  not measured).
 - The figure 8 (step 31) at 1280×800: lap about 2751 units (about 10.6 s flat out, worked
   out), 224 middle points, 295 tires and 160 wall posts. The bridge is 46 high, its underside
   40; each ramp is about 155 units long, about 24° at its steepest (worked out from the points).

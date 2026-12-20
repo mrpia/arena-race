@@ -1,5 +1,6 @@
 import {
   ARENA,
+  BARRIER,
   BRAKE_SPEED,
   BRIDGE,
   CAR,
@@ -12,7 +13,6 @@ import {
   type PlayerConfig,
   SKID_MARKS,
   STEERING,
-  TIRES,
   TURBO,
   TURN_SPEED,
   WRONG_WAY,
@@ -36,7 +36,7 @@ export class Player {
   vx = 0;
   vy = 0;
   radius = PLAYER_RADIUS;
-  bouncing = 0; // seconds left sliding back after hitting the tires
+  bouncing = 0; // seconds left sliding after crashing into a wall, before the car drives again
   // On a ramp or a bridge (a road lifted off the floor), between its railings. Otherwise on the floor,
   // maybe under a bridge.
   raised = false;
@@ -147,11 +147,8 @@ export class Player {
     if (this.turbo > 0) speed *= TURBO.speed;
 
     if (this.bouncing > 0) {
-      // Just hit the tires: slide back and slow down, then drive again.
+      // Just crashed into a wall: the car bounces off and slides on as it was flung, then drives again.
       this.bouncing -= dt;
-      const slowDown = Math.max(0, 1 - 4 * dt);
-      this.vx *= slowDown;
-      this.vy *= slowDown;
     } else {
       // Ease velocity toward "full speed where the nose points" instead of snapping to it.
       // With less grip (drifting) it takes longer, so the car slides sideways.
@@ -166,7 +163,7 @@ export class Player {
     const road = this.findRoad();
     if (this.raised) this.bounceOffRailings(road, dt);
     else {
-      this.bounceOffPosts(getTrack().tires, TIRES.radius);
+      this.bounceOffBarrier();
       this.bounceOffPosts(getTrack().walls, WALL_POST);
     }
     this.stayInArena();
@@ -178,8 +175,8 @@ export class Player {
   }
 
   // While the car really slides on the asphalt, the drift charges a turbo; letting go of the drift
-  // key fires it. Pressing drift again ends a turbo, and so does bouncing off the tires, which also
-  // loses the charge.
+  // key fires it. Pressing drift again ends a turbo, and so does crashing into a wall, which also
+  // loses the charge. Brushing along a wall doesn't.
   private chargeTurbo(drifting: boolean, asphalt: boolean, dt: number): void {
     if (this.bouncing > 0) this.driftCharge = this.turbo = 0;
     if (drifting) {
@@ -207,7 +204,7 @@ export class Player {
 
   // Pointing the wrong way round the track: after WRONG_WAY.grace the sign shows, and if the car
   // still points the wrong way WRONG_WAY.time later, it's turned round. It goes by the nose, not by
-  // where the car slides: sliding back off the tires doesn't count, but standing turned round does.
+  // where the car slides: bouncing back off a wall doesn't count, but standing turned round does.
   private watchDirection(dt: number): void {
     const road = this.road;
     if (!road) return;
@@ -289,30 +286,54 @@ export class Player {
     this.lastWheels = wheels;
   }
 
-  // Drive into a tire (or a post of the walls along a ramp) and you get pushed back out and bounce off it.
-  private bounceOffPosts(posts: readonly Spot2D[], radius: number): void {
-    const closest = this.radius + radius;
-    for (const t of posts) {
-      const dx = this.x - t.x;
-      const dy = this.y - t.y;
-      const d = Math.hypot(dx, dy);
-      if (d >= closest || d === 0) continue;
-      const nx = dx / d;
-      const ny = dy / d;
-      this.x = t.x + nx * closest;
-      this.y = t.y + ny * closest;
-      const into = this.vx * nx + this.vy * ny; // below 0 = moving into the tire
-      if (into < 0) {
-        this.vx -= (1 + TIRES.bounce) * into * nx;
-        this.vy -= (1 + TIRES.bounce) * into * ny;
-        this.bouncing = TIRES.bounceTime;
-      }
+  // The wall around the track: straight pieces with round ends (Track.barrier). The car touches it
+  // with its round bumper, at the spot on the piece's middle line closest to the car's middle.
+  private bounceOffBarrier(): void {
+    const closest = this.radius + BARRIER.radius;
+    for (const [a, b] of getTrack().barrier.pieces) {
+      if (Math.min(a.x, b.x) - closest > this.x || Math.max(a.x, b.x) + closest < this.x) continue;
+      if (Math.min(a.y, b.y) - closest > this.y || Math.max(a.y, b.y) + closest < this.y) continue;
+      const lx = b.x - a.x;
+      const ly = b.y - a.y;
+      const k = Math.max(0, Math.min(1, ((this.x - a.x) * lx + (this.y - a.y) * ly) / (lx * lx + ly * ly || 1)));
+      this.touch(a.x + lx * k, a.y + ly * k, closest);
     }
   }
 
+  // Drive into a post of the walls along a ramp or under a bridge and you bounce off it.
+  private bounceOffPosts(posts: readonly Spot2D[], radius: number): void {
+    for (const t of posts) this.touch(t.x, t.y, this.radius + radius);
+  }
+
+  // If the car's middle is closer than `closest` to the spot (x, y) on a wall, it touches the wall.
+  private touch(x: number, y: number, closest: number): void {
+    const dx = this.x - x;
+    const dy = this.y - y;
+    const d = Math.hypot(dx, dy);
+    if (d >= closest || d === 0) return;
+    this.hitWall(dx / d, dy / d, closest - d);
+  }
+
+  // The car is `over` units into a wall whose face points (nx, ny), away from the wall: push it back
+  // out. Of its speed, the part going into the wall bounces back out a little (BARRIER.bounce), and
+  // the part along the wall stays, less a little rubbing (BARRIER.rub), so the car slides along it.
+  // Only a hard hit is a crash (BARRIER.crash).
+  private hitWall(nx: number, ny: number, over: number): void {
+    this.x += nx * over;
+    this.y += ny * over;
+    const into = -(this.vx * nx + this.vy * ny); // above 0 = moving into the wall
+    if (into <= 0) return;
+    const along = -this.vx * ny + this.vy * nx; // along the wall's face, toward (-ny, nx)
+    const rubbed = Math.sign(along) * Math.max(0, Math.abs(along) - BARRIER.rub * (1 + BARRIER.bounce) * into);
+    const out = BARRIER.bounce * into;
+    this.vx = nx * out - ny * rubbed;
+    this.vy = ny * out + nx * rubbed;
+    if (into >= BARRIER.crash * PLAYER_SPEED) this.bouncing = BARRIER.bounceTime;
+  }
+
   // On a ramp or a bridge, the railings along both edges keep the car on the road. It bounces off
-  // them like off the tires. A railing is a straight wall, so the car touches it with its side
-  // (half its width), not with the round bumper it has for tires and other cars (PLAYER_RADIUS).
+  // them like off the wall around the track. A railing is a straight wall, so the car touches it with its side
+  // (half its width), not with the round bumper it has for the wall around the track and other cars (PLAYER_RADIUS).
   // A car that drove onto the ramp further out is squeezed in over a moment (railSlack).
   private bounceOffRailings(road: RoadSpot, dt: number): void {
     this.railSlack = Math.max(0, this.railSlack - BRIDGE.squeeze * dt);
@@ -320,16 +341,7 @@ export class Player {
     const over = Math.abs(road.side) - limit;
     if (over <= 0) return;
     const out = Math.sign(road.side); // toward the railing the car hit: 1 = the right one
-    const nx = -road.direction.dy * out;
-    const ny = road.direction.dx * out;
-    this.x -= nx * over;
-    this.y -= ny * over;
-    const into = this.vx * nx + this.vy * ny; // above 0 = moving into the railing
-    if (into > 0) {
-      this.vx -= (1 + TIRES.bounce) * into * nx;
-      this.vy -= (1 + TIRES.bounce) * into * ny;
-      this.bouncing = TIRES.bounceTime;
-    }
+    this.hitWall(road.direction.dy * out, -road.direction.dx * out, over);
   }
 
   stayInArena(): void {

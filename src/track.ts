@@ -3,7 +3,7 @@
 // the track?", "how high is the road here?" and "where are the walls?". floors/track.ts gives the
 // shapes of the part of the road that lies on the floor; scene.ts builds them in 3D, and the parts
 // lifted off it (ramps, bridges).
-import { ARENA, BRIDGE, CAR, FIRST_TRACK, TIRES, TRACK, TRACKS, type TrackName, type TrackPoints } from './config';
+import { ARENA, BARRIER, BRIDGE, CAR, FIRST_TRACK, TRACK, TRACKS, type TrackName, type TrackPoints } from './config';
 
 export interface TrackPoint {
   x: number;
@@ -22,10 +22,18 @@ export interface Track extends TrackShape {
   name: TrackName;
   along: number[]; // distance along the track from the start/finish line to each middle point
   lap: number; // the length of one lap
-  tires: TrackPoint[]; // the middle of every tire in the tire walls
+  barrier: Barrier; // the low wall around the track
   // Posts along the walls that only cars on the floor bump into: the sides of the ramps, and the
   // walls beside a road where it passes under a bridge. Each one is WALL_POST across.
   walls: TrackPoint[];
+}
+
+// The low wall around the track: a row of spots along its middle, and the straight pieces of wall
+// between neighboring spots. A spot with no neighbor is a piece on its own, from the spot to itself.
+// Each piece is BARRIER.radius thick on both sides of its middle line, with round ends.
+export interface Barrier {
+  spots: TrackPoint[];
+  pieces: [TrackPoint, TrackPoint][];
 }
 
 export const WALL_POST = 3; // the radius of each post in Track.walls
@@ -101,8 +109,8 @@ function buildTrack(name: TrackName): Track {
   const along = [0];
   for (let i = 1; i < middle.length; i++) along.push(along[i - 1] + dist(middle[i - 1], middle[i]));
   const lap = along[along.length - 1] + dist(middle[middle.length - 1], middle[0]);
-  const track: Track = { ...shape, name, along, lap, tires: [], walls: [] };
-  track.tires = buildTires(track);
+  const track: Track = { ...shape, name, along, lap, barrier: { spots: [], pieces: [] }, walls: [] };
+  track.barrier = joinBarrier(buildBarrier(track));
   track.walls = buildWalls(track);
   return track;
 }
@@ -116,7 +124,7 @@ function apart(track: Track, i: number, j: number): number {
 // Two parts of the track this far apart (along the track) are different roads, like the two sides
 // of a hairpin, or the road on a bridge and the road under it.
 function farApart(track: Track): number {
-  return 2 * (track.halfWidth + TIRES.runoff);
+  return 2 * (track.halfWidth + BARRIER.runoff);
 }
 
 // Is the stretch from middle point i to the next one lifted off the floor (a ramp or a bridge)?
@@ -141,18 +149,19 @@ export function raisedStretches(track: TrackShape): { from: number; to: number }
   return stretches;
 }
 
-// Where the tires go. Every spot up to `reach` from the middle of the track is open: the asphalt plus
-// a strip of grass. The tires go around the edge of the open area. Where two far-apart parts of the
-// track come so close that their open areas touch (like the two sides of the hairpin), a row of tires
-// goes in between as well, or you could cut across.
+// Where the wall around the track goes (until step 43, where each tire of the tire walls went). Every
+// spot up to `reach` from the middle of the track is open: the asphalt plus a strip of grass. The
+// wall goes around the edge of the open area. Where two far-apart parts of the track come so close
+// that their open areas touch (like the two sides of the hairpin), a wall goes in between as well,
+// or you could cut across.
 // This checks a grid of spots across the arena, so it only runs when the arena changes size.
-function buildTires(track: Track): TrackPoint[] {
+function buildBarrier(track: Track): TrackPoint[] {
   const { middle, halfWidth } = track;
-  const r = TIRES.radius;
-  const reach = halfWidth + TIRES.runoff;
+  const r = BARRIER.radius;
+  const reach = halfWidth + BARRIER.runoff;
   const shortcut = farApart(track); // a gap in the wall may skip at most this much track
 
-  // A grid of spots inside the arena, kept one tire radius away from its edges.
+  // A grid of spots inside the arena, kept half a wall's thickness away from its edges.
   const step = r * 1.5;
   const cols = Math.floor((ARENA.width - 2 * r) / step) + 1;
   const rows = Math.floor((ARENA.height - 2 * r) / step) + 1;
@@ -170,7 +179,7 @@ function buildTires(track: Track): TrackPoint[] {
   const open = (k: number) => away[k] <= reach;
 
   // Wherever an open spot has a neighbor that's closed, outside the arena, or next to a far-away
-  // part of the track, a tire goes on the border between them.
+  // part of the track, a spot of the wall goes on the border between them.
   const wanted: TrackPoint[] = [];
   for (let row = 0; row < rows; row++) {
     for (let c = 0; c < cols; c++) {
@@ -198,27 +207,70 @@ function buildTires(track: Track): TrackPoint[] {
     }
   }
 
-  // Never put a tire on the asphalt (on the floor or under a raised road), nor so close beside a road
-  // passing under a bridge that the way in is narrower than the way under it. Don't pile tires on
-  // top of each other. They may overlap a little, so the wall looks closed.
-  const tires: TrackPoint[] = [];
+  // Never put the wall on the asphalt (on the floor or under a raised road), nor so close beside a road
+  // passing under a bridge that the way in is narrower than the way under it. Don't put spots almost
+  // on top of each other.
+  const spots: TrackPoint[] = [];
   for (const w of wanted) {
     if (middle.some((m) => dist(m, w) < halfWidth)) continue;
     if (besideUnderpass(track, w)) continue;
-    if (tires.some((t) => dist(t, w) < r * 1.2)) continue;
-    tires.push(w);
+    if (spots.some((t) => dist(t, w) < r * 1.2)) continue;
+    spots.push(w);
   }
-  return tires;
+  return spots;
+}
+
+// Join the wall's spots into a wall: each spot to its nearest neighbor, and to the nearest one on its
+// other side. Only spots closer than `reach` are joined. A car only fits between two spots much
+// further apart (two wall halves plus a car's width), so joining them closes no way through.
+function joinBarrier(spots: TrackPoint[]): Barrier {
+  const reach = 4 * BARRIER.radius;
+  const joined = new Set<string>();
+  const pieces: [TrackPoint, TrackPoint][] = [];
+  const join = (i: number, j: number) => {
+    const name = i < j ? `${i} ${j}` : `${j} ${i}`;
+    if (joined.has(name)) return;
+    joined.add(name);
+    pieces.push([spots[i], spots[j]]);
+  };
+  const alone = spots.map(() => true);
+  spots.forEach((p, i) => {
+    let first = -1;
+    let firstAway = reach;
+    spots.forEach((q, j) => {
+      const d = dist(p, q);
+      if (j !== i && d < firstAway) [first, firstAway] = [j, d];
+    });
+    if (first < 0) return;
+    let second = -1;
+    let secondAway = reach;
+    const f = spots[first];
+    spots.forEach((q, j) => {
+      const d = dist(p, q);
+      const otherSide = (q.x - p.x) * (f.x - p.x) + (q.y - p.y) * (f.y - p.y) < 0;
+      if (j !== i && otherSide && d < secondAway) [second, secondAway] = [j, d];
+    });
+    join(i, first);
+    alone[i] = alone[first] = false;
+    if (second >= 0) {
+      join(i, second);
+      alone[second] = false;
+    }
+  });
+  spots.forEach((p, i) => {
+    if (alone[i]) pieces.push([p, p]);
+  });
+  return { spots, pieces };
 }
 
 // Is w beside a road where it passes under a bridge: near the bridge, and closer to that road than
-// the walls under the bridge (BRIDGE.underpass from its edges, plus a tire)? The rows of tires
+// the walls under the bridge (BRIDGE.underpass from its edges, plus half the wall around the track)? Those walls
 // between the roads meet at the corners of the crossing, right at the edge of the road below.
 function besideUnderpass(track: Track, w: TrackPoint): boolean {
   const { middle, halfWidth } = track;
   const n = middle.length;
-  const near = halfWidth + TIRES.runoff;
-  const room = halfWidth + BRIDGE.underpass + TIRES.radius;
+  const near = halfWidth + BARRIER.runoff;
+  const room = halfWidth + BRIDGE.underpass + BARRIER.radius;
   for (let k = 0; k < n; k++) {
     if (!isRaised(track, k) || distToSegment(w.x, w.y, middle[k], middle[(k + 1) % n]) > near) continue;
     for (let j = 0; j < n; j++) {

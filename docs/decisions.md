@@ -1042,3 +1042,35 @@ many small ones, at `size: 2` to start with.
   same.
 - Checked: typecheck; charge per corner size with a test car (`dev-notes.md`).
 - Not checked: in the browser by eye (only numbers changed), and how it feels to the kids.
+
+## 43. A concrete wall instead of the tires, and cars slide along it (2026-12-20)
+
+**Asked (by the adult):** replace the tires with a plain low wall or crash barrier as high as the
+tires, which doesn't throw the car backwards but lets it slide and bounce off naturally.
+**Chosen by the kids:** a grey concrete wall (not red and white stripes, not a thin metal barrier),
+and the railings on bridges and the walls along ramps slide the same way.
+
+- The wall stands on the spots where the tires stood (`Track.barrier`, `BARRIER` in `config.ts`,
+  was `TIRES`): each spot is joined to its nearest neighbor and to the nearest one on its other
+  side, if closer than 36 units, by a straight block, with a round post on every spot. Same width
+  (18) and height (9) as the tires. Cars bump into the same pieces they see, so the wall is solid
+  wherever the tires were, and more: joined spots are much closer than a car could pass between.
+- Hitting a wall: of the car's speed, the part going into the wall bounces back at 30%
+  (`BARRIER.bounce`); the part along the wall stays, less some rubbing that grows with the hit
+  (`BARRIER.rub`). Before, 80% bounced back and the car then slid back for 0.3 s, even after a graze.
+- Only a hit with 60% of full speed or more into the wall is a crash (`BARRIER.crash`, about 37° at
+  full speed): the car slides on for 0.25 s as it was flung, without driving, and loses its turbo.
+  Brushing along the wall keeps the turbo. The slowing-down during those 0.25 s is gone: with it, a
+  30° hit cost two thirds of the speed, which still felt like being thrown back.
+- Not a new shortcut: a car touching the wall already has its middle 7 units onto the grass, so it
+  drives at grass speed.
+- Head-on there's still no reverse gear: the car bounces off about 17 units, then drives back into
+  the wall until you steer.
+- Records were kept: a clean lap touches no wall.
+- Checked: typecheck; all four tracks from above, the 3D view, both riding views and lava (in split
+  screen at the start); a test car into the arena's edge at 10° to 90° and into the figure 8's
+  railing at 10°, 20° and 45° (numbers in `dev-notes.md`); that the wall never comes closer to a
+  road on the floor than its spots did.
+- Not checked: the leak test again (the wall covers every spot the tires did, so it can't leak
+  more), speed on the real graphics card (the wall has about a quarter of the tires' triangles),
+  the autopilot's railing count on narrow bridges (`narrow-bridge`), and how it feels to the kids.

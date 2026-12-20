@@ -33,8 +33,9 @@ In `Player.update` in `player.ts`:
   (`STEERING.time`). At full lock the car turns 180°/s, at any speed.
 - `separate()` only pushes the two cars apart. Their speed doesn't change, so they slide along
   each other instead of bumping.
-- Any touch of a tire, even a graze, means 0.3 s of sliding back (`TIRES.bounceTime`), at the end
-  of which the car has about 30% of its speed left.
+- Since step 43 a car slides along the walls: only the speed going into a wall bounces back
+  (30%, `BARRIER.bounce`), with some rubbing along it (`BARRIER.rub`). Only a hit at 60% of full
+  speed or more into the wall (`BARRIER.crash`) takes the wheel away, for 0.25 s.
 
 ## Ideas that only change the look
 

@@ -1,4 +1,4 @@
-// The 3D scene: the floor with the track lying on it, the ramps and bridges, the tire walls, the
+// The 3D scene: the floor with the track lying on it, the ramps and bridges, the wall around the track, the
 // cars, the skid marks, and the sun that throws the shadows. camera.ts says where the scene is seen from, and which part
 // of the screen each camera fills.
 // A spot (x, y) on the floor is (x, 0, y) in the scene; height above the floor is the scene's y axis.
@@ -8,6 +8,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
+  CylinderGeometry,
   CustomBlending,
   DirectionalLight,
   DoubleSide,
@@ -21,7 +22,6 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
-  MeshPhongMaterial,
   NotEqualStencilFunc,
   OneMinusSrcAlphaFactor,
   PCFShadowMap,
@@ -29,12 +29,12 @@ import {
   ReplaceStencilOp,
   Scene,
   SrcAlphaFactor,
-  TorusGeometry,
+  Vector3,
   WebGLRenderer,
 } from 'three';
 import { currentCamera, ridesAlong, screenParts } from './camera';
 import { buildCar, placeCar } from './cars';
-import { ARENA, BRIDGE, COLORS, type PlayerConfig, SCENE, SKID_MARKS, TIRES, TRACK, VIEW } from './config';
+import { ARENA, BARRIER, BRIDGE, COLORS, type PlayerConfig, SCENE, SKID_MARKS, TRACK, VIEW } from './config';
 import { cssColor } from './cssColor';
 import { currentFloor, drawFloor, drawFloorGlow, floorPulse, floorWall } from './floors';
 import type { FloorPiece } from './floors/shapes';
@@ -78,11 +78,12 @@ scene.add(floorDepth, floorTop, floorSides);
 // What glows (lava's cracks) is drawn untouched by light, and made to throb with these paints' color.
 let glowPaints: MeshBasicMaterial[] = [];
 
-// Tires: rubber rings lying flat, piled TIRES.stack high. One shape drawn many times over.
-const TUBE = TIRES.radius / 4; // thickness of the rubber; the hole is half the tire's width
-const tireShape = new TorusGeometry(TIRES.radius - TUBE, TUBE, 6, 14).rotateX(Math.PI / 2);
-const tireRubber = new MeshPhongMaterial({ color: TIRES.colors.rubber, shininess: 20, specular: 0x222222 });
-let tires: InstancedMesh | null = null;
+// The low concrete wall around the track (Track.barrier): a straight block for each piece and a round
+// post on each spot, which rounds off the ends and the bends. Two shapes, each drawn many times over.
+const barrierBlock = new BoxGeometry(1, BARRIER.height, 2 * BARRIER.radius).translate(0.5, BARRIER.height / 2, 0);
+const barrierPost = new CylinderGeometry(BARRIER.radius, BARRIER.radius, BARRIER.height, 16).translate(0, BARRIER.height / 2, 0);
+const barrierConcrete = new MeshLambertMaterial({ color: BARRIER.colors.concrete });
+let barrier: InstancedMesh[] = [];
 
 // Skid marks: a thin strip on the floor for each mark, fading as it gets older.
 const MAX_MARKS = SKID_MARKS.max;
@@ -134,7 +135,33 @@ const cars = new Map<PlayerConfig, Group>();
 let builtFor: Track | null = null;
 let paintedFloor = '';
 
-// Everything that depends on the arena's size: the floor, the tires, and the sun's reach.
+// The wall around the track: a block along each piece, turned to point from its first spot to the
+// other and stretched to reach it, and a post on every spot.
+function buildBarrier(track: Track): void {
+  for (const mesh of barrier) {
+    scene.remove(mesh);
+    mesh.dispose();
+  }
+  const { spots, pieces } = track.barrier;
+  const long = pieces.filter(([a, b]) => a !== b);
+  const blocks = new InstancedMesh(barrierBlock, barrierConcrete, long.length);
+  const place = new Matrix4();
+  const turn = new Matrix4();
+  long.forEach(([a, b], i) => {
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    turn.makeRotationY(-Math.atan2(b.y - a.y, b.x - a.x)).scale(new Vector3(length, 1, 1));
+    blocks.setMatrixAt(i, place.makeTranslation(a.x, 0, a.y).multiply(turn));
+  });
+  const posts = new InstancedMesh(barrierPost, barrierConcrete, spots.length);
+  spots.forEach((p, i) => posts.setMatrixAt(i, place.makeTranslation(p.x, 0, p.y)));
+  barrier = [blocks, posts];
+  for (const mesh of barrier) {
+    mesh.castShadow = mesh.receiveShadow = true;
+    scene.add(mesh);
+  }
+}
+
+// Everything that depends on the arena's size: the floor, the wall around the track, and the sun's reach.
 function build(track: Track): void {
   const W = ARENA.width;
   const H = ARENA.height;
@@ -146,20 +173,7 @@ function build(track: Track): void {
 
   paintedFloor = '';
 
-  if (tires) {
-    scene.remove(tires);
-    tires.dispose();
-  }
-  const stack = Math.max(1, Math.round(TIRES.stack));
-  tires = new InstancedMesh(tireShape, tireRubber, track.tires.length * stack);
-  const place = new Matrix4();
-  track.tires.forEach((t, i) => {
-    for (let level = 0; level < stack; level++) {
-      tires!.setMatrixAt(i * stack + level, place.makeTranslation(t.x, TUBE * (2 * level + 1), t.y));
-    }
-  });
-  tires.castShadow = tires.receiveShadow = true;
-  scene.add(tires);
+  buildBarrier(track);
   buildTrackOnFloor(track);
   buildBridges(track);
 

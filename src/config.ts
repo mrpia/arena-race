@@ -108,7 +108,7 @@ export const DRIFT = {
 // sideways), the bigger the turbo it charges. Sparks fly from the back wheels in the color of the
 // turbo charged so far. Let go of the drift key and the turbo fires: a flame out of the back, a sign
 // on the screen, and the car drives `speed` times as fast for the turbo's `time`. Pressing drift
-// again, or hitting the tires, ends it. Racing alone, records from before the turbo are kept apart.
+// again, or crashing into a wall (BARRIER.crash), ends it. Racing alone, records from before the turbo are kept apart.
 export const TURBO = {
   slide: 10, // degrees between where the nose points and where the car goes, for the drift to count
   speed: 1.4, // how much faster the car drives during the turbo: 1.4 = 40% faster
@@ -157,11 +157,11 @@ export const CAR = {
     time: 0.06, // about how many seconds they take to follow the steering wheel (0 = at once)
   },
   // The body leans on its springs, also only a look. It leans out of turns, dips its nose when the
-  // car slows down (brake, grass, tires) and lifts it when the car speeds up (after "LOS!").
+  // car slows down (brake, grass, walls) and lifts it when the car speeds up (after "LOS!").
   lean: {
     side: 6, // degrees the body leans out in a full-speed turn at full lock
     nose: 3, // degrees the nose dips or lifts for the same push forward or back
-    max: 8, // it never leans further than this, even crashing into the tires
+    max: 8, // it never leans further than this, even crashing into a wall
     bounces: 2.5, // how quickly the springs bounce, in bounces per second
     damping: 0.5, // 0 = the body keeps on wobbling, 1 = it settles without a wobble
   },
@@ -452,7 +452,7 @@ export const TRACK = {
 };
 
 // Roads lifted off the floor (a third number in a track's points): ramps and bridges. On them, cars
-// drive between two low railings and bounce off them like off the tires. Cars on the floor can't
+// drive between two low railings and bounce off them like off the wall around the track. Cars on the floor can't
 // drive into the side of a ramp; they can only drive onto it where it starts. Cars on a bridge and
 // cars under it don't bump into each other. Sizes in world units; a car is about 23 high.
 export const BRIDGE = {
@@ -470,18 +470,23 @@ export const BRIDGE = {
   },
 };
 
-// Walls of old tires around the whole track, so nobody can take a shortcut across the grass.
-// They're placed automatically, so they follow the track when you change its points.
-// Drive into them and you bounce back.
-export const TIRES = {
-  runoff: 40, // grass between the edge of the track and the middle of the tires, in world units
-  radius: 9, // size of each tire
-  stack: 2, // tires piled on top of each other
-  bounce: 0.8, // how fast cars bounce back (0 = they just stop, 1 = as fast as they came)
-  bounceTime: 0.3, // seconds a car slides back before it drives again (you can still steer)
+// A low concrete wall around the whole track, so nobody can take a shortcut across the grass
+// (until step 43 it was a wall of old tires). It's placed automatically, so it follows the track when
+// you change its points. Drive into it and you bounce off a little and slide along it.
+export const BARRIER = {
+  runoff: 40, // grass between the edge of the track and the middle of the wall, in world units
+  radius: 9, // half the wall's thickness
+  height: 9, // as high as the two tires piled up that stood here before
+  // How the walls (this one, the walls along ramps and the railings on bridges) push a car back.
+  bounce: 0.3, // how much of the speed into the wall bounces back out (0 = none, 1 = all of it)
+  rub: 0.3, // how much sliding along the wall slows the car: 0 = not at all, more = more for a harder hit
+  // A hit at least this hard (speed into the wall, compared to PLAYER_SPEED) is a crash: the car
+  // slides on for bounceTime seconds before it drives again (you can still steer), and loses its turbo.
+  // Brushing along the wall is no crash.
+  crash: 0.6,
+  bounceTime: 0.25,
   colors: {
-    rubber: '#1c1c1c',
-    inside: '#3d3d3d', // the floor under each tire, seen through the hole in the middle
+    concrete: '#a8a49b',
   },
 };
 
