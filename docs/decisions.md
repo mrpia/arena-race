@@ -1227,3 +1227,26 @@ after step 49: on the floor the coaster's road lay under the grass.
   visible after) and in the spiral, on grass at 1280×800.
 - Not checked: other floors (the fix doesn't depend on them), fps on the real card.
 
+## 51. A loop on the roller coaster (2026-12-20)
+
+**Asked:** the loop, chosen with step 49 (it was to be step 50; the adult asked for step 50 first).
+
+- `{ loop: 90 }` in the coaster's points (`CoasterPoints` in `config.ts`): a loop of radius 90,
+  180 high, starting at the point before it, the way the road came in. `coaster.ts` makes 16
+  points round it, and on them up for the road points toward the middle of the loop, so the road
+  turns over and the cars drive upside down at the top. It comes out `COASTER.loopShift` (1.1) road
+  widths to the left, so the road doesn't run into itself.
+- Where: after the big drop, on the floor at the bottom left, so the cars come in fast. The
+  start/finish line moved to right after the loop (new record). Measured with a test car: about
+  330 to 350 going in, 165 to 180 at the top (gravity), so the magnet's slowest speed (104) isn't
+  needed. A lap is now about 28 s at 1280×800.
+- The camera behind the car looks the way the road runs halfway between it and the car. On flat
+  road nothing changes; in the loop, where the road behind bends round, it kept the car at the
+  bottom edge of the screen before, and now in the middle.
+- No skid marks where the road tips over (they are drawn lying flat).
+- Checked: typecheck; a test car on autopilot for a lap in lanes 0.2, 0.5, 0.8 (27.7 and 29.5 s in
+  0.2 and 0.5; lane 0.8 44 s, the autopilot wobbling again); no NaN, never turned round; 🚗 and 👀
+  going in, at the top and coming out; 🚗 on the floor and at the top of the drop; a two-player
+  start.
+- Not checked: how it feels at full speed (dizziness in 👀), fps on the real card.
+

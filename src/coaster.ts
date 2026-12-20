@@ -1,15 +1,15 @@
-// The roller coaster track (step 49): a road that runs freely through the air, built on pillars,
+// The roller coaster track (step 49): a road that runs freely through the air and holds itself up,
 // that the cars stick to like magnets. A normal track is a line on the floor with a height at each
 // spot (track.ts); this one is a line in 3D, with which way is "up" for the road at each spot. It
 // lives in the scene's directions: x along the floor, y up, z along the floor's other side (the
 // floor's y).
 //
 // A car on it doesn't drive across the floor. It drives along the road: how far round the lap it is
-// (s), and how far to the right of the middle (side). Where the road climbs, drops or (later) loops,
+// (s), and how far to the right of the middle (side). Where the road climbs, drops or loops,
 // a car that doesn't steer simply follows it; only bends to the left or right need steering. So the
 // road is described by how much it bends to the right per unit driven (bend), and player.ts drives
 // the cars on that unrolled road, then puts them back into the scene with frameAt().
-import type { TrackPoints } from './config';
+import { COASTER, type CoasterPoints } from './config';
 
 export interface Vec {
   x: number;
@@ -40,25 +40,44 @@ export interface Frame {
 
 const FLOOR_GAP = 0.5; // where the road lies on the floor, it's this far above it
 
+// A corner the road runs through. In a loop, the middle of the loop beside it: up for the road
+// there points toward it.
+type Corner = Vec & { middle?: Vec };
+
 // The coaster from its points, as fractions of the arena (x, y) and heights in world units, like any
 // track's points in TRACKS. The road goes smoothly through every point, heights included.
-export function buildCoaster(spots: TrackPoints, W: number, H: number, halfWidth: number): Coaster {
-  const corners = spots.map((p) => ({ x: p[0] * W, y: Math.max(0, p[2] ?? 0), z: p[1] * H }));
+// { loop: r } in the list is a loop of radius r, starting at the point before it (see loopCorners).
+export function buildCoaster(spots: CoasterPoints, W: number, H: number, halfWidth: number): Coaster {
+  const corners: Corner[] = [];
+  for (const p of spots) {
+    if ('loop' in p) corners.push(...loopCorners(corners, p.loop, halfWidth));
+    else corners.push({ x: p[0] * W, y: Math.max(0, p[2] ?? 0), z: p[1] * H });
+  }
   const spacing = halfWidth / 4;
   const points: Vec[] = [];
+  const middles: (Vec | null)[] = []; // for each spot in a loop, the middle of the loop beside it
   const n = corners.length;
   for (let i = 0; i < n; i++) {
     const [p0, p1, p2, p3] = [corners[(i - 1 + n) % n], corners[i], corners[(i + 1) % n], corners[(i + 2) % n]];
     const steps = Math.max(1, Math.ceil(dist(p1, p2) / spacing));
-    for (let s = 0; s < steps; s++) points.push(curvePoint(p0, p1, p2, p3, s / steps));
+    for (let s = 0; s < steps; s++) {
+      const u = s / steps;
+      points.push(curvePoint(p0, p1, p2, p3, u));
+      const [a, b] = [p1.middle ?? p2.middle, p2.middle ?? p1.middle];
+      middles.push(a && b ? mixVec(a, b, u) : null);
+    }
   }
   // The smooth curve can dip a little below a point's height, where the road comes down onto the
   // floor; under the floor it was hidden by the grass (step 50). Keep it just above.
   for (const p of points) p.y = Math.max(FLOOR_GAP, p.y);
   const m = points.length;
   const forward = points.map((_, i) => unit(sub(points[(i + 1) % m], points[(i - 1 + m) % m])));
-  // Up for the road: as close to straight up as it can be while standing square on the road.
-  const up = forward.map((f) => unit(sub({ x: 0, y: 1, z: 0 }, scale(f, f.y))));
+  // Up for the road: as close to straight up as it can be while standing square on the road. In a
+  // loop, toward the middle of the loop instead, so the road turns over with it.
+  const up = forward.map((f, i) => {
+    const toward = middles[i] ? sub(middles[i]!, points[i]) : { x: 0, y: 1, z: 0 };
+    return unit(sub(toward, scale(f, dot(toward, f))));
+  });
   const right = forward.map((f, i) => cross(f, up[i]));
   const along = [0];
   for (let i = 1; i < m; i++) along.push(along[i - 1] + dist(points[i - 1], points[i]));
@@ -70,6 +89,27 @@ export function buildCoaster(spots: TrackPoints, W: number, H: number, halfWidth
     turned.push(turned[i - 1] + Math.atan2(dot(f, right[i - 1]), dot(f, forward[i - 1])));
   }
   return { points, forward, up, right, along, turned, lap, halfWidth };
+}
+
+// The corners of a loop of radius r, starting at the last corner so far: the road goes up and round
+// over the top, upside down, and comes back down where it started, but COASTER.loopShift road widths
+// to the left, so it doesn't run into itself. It starts the way the road came in to that corner.
+function loopCorners(before: Corner[], r: number, halfWidth: number): Corner[] {
+  const start = before[before.length - 1];
+  const came = before[before.length - 2];
+  if (!start || !came) return [];
+  const flat = unit({ x: start.x - came.x, y: 0, z: start.z - came.z }); // the way in, along the floor
+  const left = { x: flat.z, y: 0, z: -flat.x };
+  const shift = COASTER.loopShift * 2 * halfWidth;
+  const steps = 16;
+  const corners: Corner[] = [];
+  for (let k = 1; k <= steps; k++) {
+    const turn = (k / steps) * 2 * Math.PI;
+    const aside = add(start, scale(left, (shift * k) / steps)); // the bottom of the loop, moving over to the left
+    const middle = add(aside, { x: 0, y: r, z: 0 });
+    corners.push({ ...add(add(aside, scale(flat, r * Math.sin(turn))), { x: 0, y: r * (1 - Math.cos(turn)), z: 0 }), middle });
+  }
+  return corners;
 }
 
 // Where the road is `s` along the lap (any number: it wraps round), and its directions there.

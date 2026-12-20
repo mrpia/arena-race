@@ -82,10 +82,10 @@ export function trackSize(name: TrackName = picked): number {
 
 // The road is as wide as on a size-1 track: a bigger arena doesn't make it wider.
 function buildShape(name: TrackName, W: number, H: number): TrackShape {
-  const { points } = TRACKS[name];
+  const track = TRACKS[name];
   const halfWidth = (TRACK.width * H) / trackSize(name) / 2;
-  if (isCoaster(name)) return coasterShape(buildCoaster(points, W, H, halfWidth));
-  return floorShape(points, W, H, halfWidth);
+  if ('coaster' in track) return coasterShape(buildCoaster(track.points, W, H, halfWidth));
+  return floorShape(track.points, W, H, halfWidth);
 }
 
 // A coaster seen from above: its middle on the floor, with its heights.

@@ -374,8 +374,10 @@ export class Player {
   }
 
   // The back wheels draw black lines on the asphalt while the car slides.
+  // Skid marks are drawn lying flat, so there are none where a coaster's road tips over (a loop).
   private leaveSkidMarks(canSkid: boolean): void {
-    if (!canSkid || this.slideAngle() < SKID_MARKS.slide) {
+    const tipped = this.pose !== null && this.pose.up.y < 0.9;
+    if (!canSkid || tipped || this.slideAngle() < SKID_MARKS.slide) {
       this.lastWheels = null;
       return;
     }

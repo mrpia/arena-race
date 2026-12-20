@@ -146,16 +146,13 @@ function followOnCoaster(rider: Rider, car: Player, coaster: Coaster, view: Ride
   const cos = Math.cos(rider.heading);
   const sin = Math.sin(rider.heading);
   const eye = spotOnRoad(coaster, car.s - view.behind * cos, car.side - view.behind * sin, view.height);
-  // It looks straight ahead along the road under the car, the way the road runs there: over the top
-  // of a hill it sees the sky, and the drop only once the car tips over the edge.
-  const road = frameAt(coaster, car.s);
-  const at = spotOnRoad(coaster, car.s, car.side);
-  const ahead = view.lookAhead;
-  const target = {
-    x: at.x + (road.forward.x * cos + road.right.x * sin) * ahead,
-    y: at.y + (road.forward.y * cos + road.right.y * sin) * ahead,
-    z: at.z + (road.forward.z * cos + road.right.z * sin) * ahead,
-  };
+  // It looks the way the road runs halfway between it and the car, and down at the road as on the
+  // floor: on a straight it sees the car and the road ahead as on any track, over the top of a hill
+  // it sees the sky until the car tips over the edge, and in a loop it keeps the car in sight.
+  const road = frameAt(coaster, car.s - (view.behind * cos) / 2);
+  const reach = view.behind + view.lookAhead;
+  const look = (k: 'x' | 'y' | 'z') => eye[k] + (road.forward[k] * cos + road.right[k] * sin) * reach - road.up[k] * view.height;
+  const target = { x: look('x'), y: look('y'), z: look('z') };
   const up = road.up;
   const camera = rider.camera;
   camera.position.set(eye.x, eye.y, eye.z);

@@ -328,6 +328,8 @@ export const WRONG_WAY = {
 
 // A track's points: [x, y], or [x, y, height] to lift the road off the floor there (see TRACKS).
 export type TrackPoints = ([number, number] | [number, number, number])[];
+// A roller coaster's points (TRACKS: coaster) can also hold a loop: { loop: radius } (COASTER).
+export type CoasterPoints = (TrackPoints[number] | { loop: number })[];
 
 // The race tracks, for the track row under START, in the order it shows them. The name shows when the
 // mouse rests on a track. Each one lies on top of whichever floor is picked; off the track the cars
@@ -524,9 +526,9 @@ export const TRACKS = {
     coaster: true,
     size: 1.5,
     points: [
-      [0.22, 0.85, 0], // start/finish line, on the floor
-      [0.36, 0.85, 0],
-      [0.5, 0.84, 0],
+      [0.42, 0.743, 0], // start/finish line, on the floor, right after the loop
+      [0.52, 0.75, 0],
+      [0.62, 0.8, 0], // under the spiral's first turn
       [0.72, 0.82, 0], // the spiral: two and a quarter turns to the left, climbing all the way
       [0.833, 0.744, 13],
       [0.88, 0.56, 27],
@@ -556,8 +558,11 @@ export const TRACKS = {
       [0.105, 0.38, 160],
       [0.1, 0.55, 55],
       [0.11, 0.68, 5],
-      [0.14, 0.79, 0], // back on the floor
-    ] as TrackPoints,
+      [0.15, 0.8, 0], // back on the floor, fast
+      [0.24, 0.86, 0],
+      [0.3, 0.86, 0],
+      { loop: 90 }, // the loop: 180 high, it comes out to the left, onto the start/finish line
+    ] as CoasterPoints,
   },
 };
 export type TrackName = keyof typeof TRACKS;
@@ -608,6 +613,9 @@ export const COASTER = {
   minSpeed: 0.4, // the magnet never lets the car get slower than this
   maxSpeed: 2, // nor faster than this
   deck: 8, // how thick the road is
+  // A loop ({ loop: radius } in the coaster's points) comes out this many road widths to the left
+  // of where it went in, so the road doesn't run into itself.
+  loopShift: 1.1,
   colors: {
     underside: '#8d8a83',
   },
