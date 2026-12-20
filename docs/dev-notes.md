@@ -126,10 +126,12 @@ is in world units.
 
 - Turning circle at full lock: normal radius 81 at speed 253; braking 40 at 127; drifting 41
   at 179 with the car 44° sideways; drifting and braking 21 at 89; during a turbo 113 at 364.
-- Turbo charge (step 41, `TURBO.slide` 10°): a full-lock drift from straight ahead charges 0.17 s
-  of sliding in a 45° turn (no turbo), 0.35 s in 90° (Turbo), 0.70 s in 180° (Super-Turbo), 1.07 s
-  in 270° (Mega-Turbo since the thresholds became 0.3, 0.6 and 1). Holding drift without steering
-  charges nothing. Braking while drifting charges about the same.
+- Turbo charge (`TURBO.slide` 10°): a full-lock drift from straight ahead charges 0.05 s of
+  sliding in a 20° turn, 0.10 s in 30°, 0.17 s in 45°, 0.22 s in 60°, 0.35 s in 90°, 0.52 s in
+  135°, 0.70 s in 180°, 1.07 s in 270°. With the thresholds of step 42 (0.15, 0.3, 0.5): Turbo from
+  about 45°, Super-Turbo from about 90°, Mega-Turbo from about 135°. A short tap (drift and steer
+  for 0.15 s, the car turns 19°) charges 0.12 s: no turbo. Holding drift without steering charges
+  nothing. Braking while drifting charges about the same.
 - To look at the turbo in the browser: catch the game's cars (`findRoad` recipe above), wrap
   `Player.prototype.update` to put `x` and `y` back after each step (the software renderer is so
   slow that the cars reach the tires before the screenshot), hold the drift keys, set

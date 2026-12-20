@@ -1029,3 +1029,16 @@ many small ones, at `size: 2` to start with.
   (record shows "–").
 - Not checked: how it feels on the track at full speed, fps on the adult's card (12 extra sparks and
   2 cones per car, drawn without shadows).
+
+## 42. Turbos charge twice as fast (2026-12-20)
+
+**Asked (by the adult):** the drifts needed for the turbos are too long; halve them.
+
+- `TURBO.levels`: 0.15, 0.3 and 0.5 s of sliding instead of 0.3, 0.6 and 1. Now a 45° corner gives
+  "Turbo!", 90° "Super-Turbo!" and 135° "Mega-Turbo!" (before: 90°, 180°, 270°).
+- Side effect: easier to farm. A short wiggle still gives nothing (a 0.15 s tap that turns the car
+  19° charges 0.12 s), but a 45° flick on a straight now earns a 1 s turbo.
+- Records were not reset: they are less than a day old, and the turbo's length and strength are the
+  same.
+- Checked: typecheck; charge per corner size with a test car (`dev-notes.md`).
+- Not checked: in the browser by eye (only numbers changed), and how it feels to the kids.
