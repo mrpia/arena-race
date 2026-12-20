@@ -40,9 +40,9 @@ export interface Frame {
 
 const FLOOR_GAP = 0.5; // where the road lies on the floor, it's this far above it
 
-// A corner the road runs through. In a loop, the middle of the loop beside it: up for the road
-// there points toward it.
-type Corner = Vec & { middle?: Vec };
+// A corner the road runs through. In a loop, the middle of the loop beside it (up for the road
+// there points toward it) and the loop's sideways direction (along which the loop moves over).
+type Corner = Vec & { middle?: Vec; across?: Vec };
 
 // The coaster from its points, as fractions of the arena (x, y) and heights in world units, like any
 // track's points in TRACKS. The road goes smoothly through every point, heights included.
@@ -56,6 +56,7 @@ export function buildCoaster(spots: CoasterPoints, W: number, H: number, halfWid
   const spacing = halfWidth / 4;
   const points: Vec[] = [];
   const middles: (Vec | null)[] = []; // for each spot in a loop, the middle of the loop beside it
+  const acrosses: (Vec | null)[] = []; // and the loop's sideways direction
   const n = corners.length;
   for (let i = 0; i < n; i++) {
     const [p0, p1, p2, p3] = [corners[(i - 1 + n) % n], corners[i], corners[(i + 1) % n], corners[(i + 2) % n]];
@@ -63,8 +64,11 @@ export function buildCoaster(spots: CoasterPoints, W: number, H: number, halfWid
     for (let s = 0; s < steps; s++) {
       const u = s / steps;
       points.push(curvePoint(p0, p1, p2, p3, u));
-      const [a, b] = [p1.middle ?? p2.middle, p2.middle ?? p1.middle];
+      // Into a loop corner, and between two of them (the last one is at the bottom, and the road
+      // after it is back on the floor).
+      const [a, b] = [p1.middle ?? p2.middle, p2.middle];
       middles.push(a && b ? mixVec(a, b, u) : null);
+      acrosses.push(p2.across ?? null);
     }
   }
   // The smooth curve can dip a little below a point's height, where the road comes down onto the
@@ -74,8 +78,13 @@ export function buildCoaster(spots: CoasterPoints, W: number, H: number, halfWid
   const forward = points.map((_, i) => unit(sub(points[(i + 1) % m], points[(i - 1 + m) % m])));
   // Up for the road: as close to straight up as it can be while standing square on the road. In a
   // loop, toward the middle of the loop instead, so the road turns over with it.
+  // Only the part of "toward the middle" that lies in the loop's own plane counts: the sideways
+  // part tipped the road to one side where it goes in and comes out, and one edge sank under the
+  // floor (step 53).
   const up = forward.map((f, i) => {
-    const toward = middles[i] ? sub(middles[i]!, points[i]) : { x: 0, y: 1, z: 0 };
+    let toward = middles[i] ? sub(middles[i]!, points[i]) : { x: 0, y: 1, z: 0 };
+    const across = acrosses[i];
+    if (across) toward = sub(toward, scale(across, dot(toward, across)));
     return unit(sub(toward, scale(f, dot(toward, f))));
   });
   const right = forward.map((f, i) => cross(f, up[i]));
@@ -107,7 +116,7 @@ function loopCorners(before: Corner[], r: number, halfWidth: number): Corner[] {
     const turn = (k / steps) * 2 * Math.PI;
     const aside = add(start, scale(left, (shift * k) / steps)); // the bottom of the loop, moving over to the left
     const middle = add(aside, { x: 0, y: r, z: 0 });
-    corners.push({ ...add(add(aside, scale(flat, r * Math.sin(turn))), { x: 0, y: r * (1 - Math.cos(turn)), z: 0 }), middle });
+    corners.push({ ...add(add(aside, scale(flat, r * Math.sin(turn))), { x: 0, y: r * (1 - Math.cos(turn)), z: 0 }), middle, across: left });
   }
   return corners;
 }

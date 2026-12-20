@@ -1263,3 +1263,23 @@ after step 49: on the floor the coaster's road lay under the grass.
 - Checked: typecheck; the test car in two lanes; 🚗 going in and at the top, 👀 in the loop.
 - Not checked: the feel at full speed, fps on the real card.
 
+## 53. Fix: the road on the floor under the grass, round the loop (2026-12-20)
+
+**Asked (by the adult, with a screenshot):** on the real card, the road on the floor at the start
+line was covered by grass in jagged patches.
+
+- Cause, measured on the road's edges: where the road goes into the loop and comes out of it, it
+  was tipped to one side, so one edge sank up to 2.2 under the floor (11 spots, at 6281 to 6304
+  and 7236 to 7342 along the lap). Up for the road in a loop points toward the middle of the loop,
+  which moves over sideways as the loop does; that sideways part tipped the road. On the stretch
+  out of the loop to the start line the middle of the loop was still used, and the road there
+  already bends toward the spiral, which tipped it too.
+- Fix (`coaster.ts`): only the part toward the middle that lies in the loop's own plane counts, and
+  the road after the loop's last point is ordinary road again.
+- Checked: no spot where an edge is under the floor (all at least 0.3 above it), the road still
+  turns over in the loop (upside down at the top), neighbouring spots never turn more than 5.3°;
+  🚗 at the start line as in the screenshot; a test car lap in the middle lane (31.4 s, one
+  railing touch).
+- Not checked: on the adult's card (the test browser draws in software, which didn't show the
+  patches before either).
+
