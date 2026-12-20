@@ -100,6 +100,8 @@ export const SCENE = {
 //   brightness: 1 = the floor in full sun shows exactly its painted colors; lower = darker
 //   shadowDarkness: 0 = no shadows, 1 = black shadows. Sides facing away from the light get this dark too.
 //   skyLight: the color of the light that comes from the whole sky, also into the shadows
+//   groundLight: the color of the light thrown back up by the ground. Sides get a mix of both, and
+//     what faces down gets only this one, so cars and walls look round instead of flat grey.
 //   stars: 0 = none, 1 = all of them, fully bright
 export interface TimeOfDay {
   name: string;
@@ -110,6 +112,7 @@ export interface TimeOfDay {
   brightness: number;
   shadowDarkness: number;
   skyLight: string;
+  groundLight: string;
   zenith: string;
   horizon: string;
   inSky: 'sun' | 'moon';
@@ -120,27 +123,27 @@ export interface TimeOfDay {
 export const TIMES_OF_DAY = {
   morning: {
     name: 'Morgen', emoji: '🌅', from: 20, height: 20, light: '#fff0d4', brightness: 0.95, shadowDarkness: 0.45,
-    skyLight: '#d4e2ff', zenith: '#78b4e6', horizon: '#f7dcc0', inSky: 'sun', disc: '#fff6dc', stars: 0,
+    skyLight: '#d4e2ff', groundLight: '#a89a86', zenith: '#78b4e6', horizon: '#f7dcc0', inSky: 'sun', disc: '#fff6dc', stars: 0,
     headlights: false,
   },
   noon: {
     name: 'Mittag', emoji: '☀️', from: 225, height: 40, light: '#ffffff', brightness: 1, shadowDarkness: 0.5,
-    skyLight: '#ffffff', zenith: '#6cb4e0', horizon: '#b4def0', inSky: 'sun', disc: '#fffbe8', stars: 0,
+    skyLight: '#ffffff', groundLight: '#a8a08c', zenith: '#6cb4e0', horizon: '#b4def0', inSky: 'sun', disc: '#fffbe8', stars: 0,
     headlights: false,
   },
   evening: {
     name: 'Abendsonne', emoji: '🌇', from: 160, height: 9, light: '#ffb766', brightness: 0.9, shadowDarkness: 0.6,
-    skyLight: '#b8a6d8', zenith: '#6e8cc8', horizon: '#ffb070', inSky: 'sun', disc: '#ffd27a', stars: 0,
+    skyLight: '#b8a6d8', groundLight: '#a07860', zenith: '#6e8cc8', horizon: '#ffb070', inSky: 'sun', disc: '#ffd27a', stars: 0,
     headlights: false,
   },
   dusk: {
     name: 'Dämmerung', emoji: '🌆', from: 190, height: 3, light: '#ff8a5c', brightness: 0.85, shadowDarkness: 0.3,
-    skyLight: '#b4a8dc', zenith: '#27386a', horizon: '#e8806a', inSky: 'sun', disc: '#ff9a6a', stars: 0.35,
+    skyLight: '#b4a8dc', groundLight: '#6a5878', zenith: '#27386a', horizon: '#e8806a', inSky: 'sun', disc: '#ff9a6a', stars: 0.35,
     headlights: true,
   },
   night: {
     name: 'Nacht', emoji: '🌙', from: 300, height: 35, light: '#b8ccff', brightness: 0.4, shadowDarkness: 0.55,
-    skyLight: '#3a4a80', zenith: '#050918', horizon: '#1a2550', inSky: 'moon', disc: '#f2f0e0', stars: 1,
+    skyLight: '#3a4a80', groundLight: '#1c2238', zenith: '#050918', horizon: '#1a2550', inSky: 'moon', disc: '#f2f0e0', stars: 1,
     headlights: true,
   },
 } satisfies Record<string, TimeOfDay>;

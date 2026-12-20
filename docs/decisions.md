@@ -1157,3 +1157,18 @@ moonlit; the time is picked in a row and stays for the race.
 - Checked: typecheck; night in 🚗, 👀 and 3D and dusk in 🚗, two players, on grass.
 - Not checked: fps on the real graphics card (two spot lights without shadows), other floors, and
   how the pool feels at full speed.
+
+## 48. Light from the sky and from the ground (2026-12-20)
+
+**Asked (by the adult):** better shading overall. **Chosen by the kids** (step 45): light from the
+sky, blue-ish from above and a warm bounce from below, keeping the materials. Not chosen for now:
+softer and sharper shadows, a dark patch under each car, realistic (PBR) materials.
+
+- The flat light that came equally from everywhere is now a sky-and-ground light (three.js'
+  `HemisphereLight`): `skyLight` from above, `groundLight` from below, per time of day.
+- What faces up (the floor, the track, car roofs) gets the same light as before, so the floors
+  keep their colors. Sides get a mix and what faces down only the ground's color, so cars and walls
+  look rounder: at noon a side out of the sun is a little darker and warmer than before.
+- Ground colors: a sandy grey by day, brown-orange in the evening, violet at dusk, dark blue at night.
+- Checked: typecheck; 🚗 at noon, evening and night and 3D at noon, two players on grass.
+- Not checked: fps on the real card (it costs about the same as the old light), other floors.

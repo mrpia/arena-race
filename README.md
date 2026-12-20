@@ -146,7 +146,8 @@ lies on top of every one, and the cars drive the same on all of them, ice includ
 there too (`GRASS`, `LAVA` and so on).
 
 The last row picks the time of day: 🌅 morning, ☀️ noon (the look from before), 🌇 evening sun,
-🌆 dusk and 🌙 night. Each sets where the light comes from and its color, how bright the arena is,
+🌆 dusk and 🌙 night. Each sets where the light comes from and its color, the light from the sky and from the ground
+(which makes sides out of the sun look round), how bright the arena is,
 and the sky in the riding views, from the horizon up, with the sun or the moon and stars in it.
 Night is moonlit: the track stays readable, and records are the same at every time. At dusk and
 at night the cars switch on their headlights (`CAR.headlights`).

@@ -3,7 +3,6 @@
 // of the screen each camera fills.
 // A spot (x, y) on the floor is (x, 0, y) in the scene; height above the floor is the scene's y axis.
 import {
-  AmbientLight,
   BackSide,
   BoxGeometry,
   CircleGeometry,
@@ -17,6 +16,7 @@ import {
   DynamicDrawUsage,
   Float32BufferAttribute,
   Group,
+  HemisphereLight,
   InstancedMesh,
   type Material,
   type MaterialParameters,
@@ -70,8 +70,9 @@ renderer.shadowMap.autoUpdate = false;
 const scene = new Scene();
 
 // Light from the sky everywhere, plus the sun (at night the moon) from one side. Where the sun can't
-// reach (in a shadow, or on a side facing away from it) only the sky's light is left.
-const sky = new AmbientLight(0xffffff);
+// reach (in a shadow, or on a side facing away from it) only the sky's light is left. The sky's light
+// comes from above in its own color and from below in the ground's (TIMES_OF_DAY: groundLight).
+const sky = new HemisphereLight(0xffffff, 0xffffff);
 const sun = new DirectionalLight(0xffffff);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -258,6 +259,7 @@ function light(): void {
   // times `brightness`; in a shadow, `shadowDarkness` less. A lower sun lights the floor less.
   const all = Math.PI * time.brightness;
   sky.color.set(time.skyLight);
+  sky.groundColor.set(time.groundLight);
   sky.intensity = all * (1 - time.shadowDarkness);
   sun.color.set(time.light);
   sun.intensity = (all * time.shadowDarkness) / Math.max(Math.sin(up), Math.sin((SCENE.fullSunHeight * Math.PI) / 180));
