@@ -115,27 +115,33 @@ export interface TimeOfDay {
   inSky: 'sun' | 'moon';
   disc: string; // the color of the sun or moon in the sky
   stars: number;
+  headlights: boolean; // the cars' headlights shine
 }
 export const TIMES_OF_DAY = {
   morning: {
     name: 'Morgen', emoji: '🌅', from: 20, height: 20, light: '#fff0d4', brightness: 0.95, shadowDarkness: 0.45,
     skyLight: '#d4e2ff', zenith: '#78b4e6', horizon: '#f7dcc0', inSky: 'sun', disc: '#fff6dc', stars: 0,
+    headlights: false,
   },
   noon: {
     name: 'Mittag', emoji: '☀️', from: 225, height: 40, light: '#ffffff', brightness: 1, shadowDarkness: 0.5,
     skyLight: '#ffffff', zenith: '#6cb4e0', horizon: '#b4def0', inSky: 'sun', disc: '#fffbe8', stars: 0,
+    headlights: false,
   },
   evening: {
     name: 'Abendsonne', emoji: '🌇', from: 160, height: 9, light: '#ffb766', brightness: 0.9, shadowDarkness: 0.6,
     skyLight: '#b8a6d8', zenith: '#6e8cc8', horizon: '#ffb070', inSky: 'sun', disc: '#ffd27a', stars: 0,
+    headlights: false,
   },
   dusk: {
     name: 'Dämmerung', emoji: '🌆', from: 190, height: 3, light: '#ff8a5c', brightness: 0.85, shadowDarkness: 0.3,
     skyLight: '#b4a8dc', zenith: '#27386a', horizon: '#e8806a', inSky: 'sun', disc: '#ff9a6a', stars: 0.35,
+    headlights: true,
   },
   night: {
     name: 'Nacht', emoji: '🌙', from: 300, height: 35, light: '#b8ccff', brightness: 0.4, shadowDarkness: 0.55,
     skyLight: '#3a4a80', zenith: '#050918', horizon: '#1a2550', inSky: 'moon', disc: '#f2f0e0', stars: 1,
+    headlights: true,
   },
 } satisfies Record<string, TimeOfDay>;
 export type TimeOfDayName = keyof typeof TIMES_OF_DAY;
@@ -232,6 +238,18 @@ export const CAR = {
     off: '#7a1010', // not braking
     on: '#ff3030', // braking
     grow: 1.3, // while braking the lights are this much bigger, so it shows from above too
+  },
+  // At dusk and at night (TIMES_OF_DAY: headlights) each car lights up the road ahead. One cone of
+  // light per car, starting above its front, so it lights a pool on the road and not just a line.
+  // The two lamps on the front glow by themselves.
+  headlights: {
+    color: '#fff3d6',
+    brightness: 1, // 1 = the middle of the pool, `reach` / 3 ahead, as bright as full sun at noon
+    reach: 330, // world units ahead where the light has faded out
+    spread: 28, // degrees from the middle of the cone to its edge
+    softEdge: 0.6, // 0 = a sharp edge, 1 = it fades all the way from the middle
+    lampOff: '#d9d4c0', // the lamps in daylight
+    lampOn: '#fffbe6', // the lamps with the headlights on
   },
 };
 export const COLORS = {

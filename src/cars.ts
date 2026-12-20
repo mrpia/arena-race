@@ -13,6 +13,7 @@ import {
   MeshPhongMaterial,
   Shape,
   SphereGeometry,
+  SpotLight,
 } from 'three';
 import { CAR, PLAYERS, type PlayerConfig, TURBO } from './config';
 import { cssColor } from './cssColor';
@@ -20,6 +21,7 @@ import type { Player } from './player';
 import { carsCanDrive } from './race';
 
 const BEVEL = 1.5; // the body's edges are rounded off this much
+const HEADLIGHT_LIFT = 30; // the headlights' cone starts this high above the front of the car
 
 // The parts of each car that move on their own, for placeCar().
 interface MovingParts {
@@ -31,6 +33,8 @@ interface MovingParts {
   flamePaint: MeshBasicMaterial;
   tailLights: Mesh[];
   tailPaint: MeshBasicMaterial;
+  headlight: SpotLight;
+  lampPaint: MeshBasicMaterial;
 }
 const movingParts = new WeakMap<Group, MovingParts>();
 
@@ -38,6 +42,8 @@ const movingParts = new WeakMap<Group, MovingParts>();
 const turboColors = TURBO.levels.map((l) => cssColor(l.color).color);
 const tailOff = cssColor(CAR.tailLights.off).color;
 const tailOn = cssColor(CAR.tailLights.on).color;
+const lampOff = cssColor(CAR.headlights.lampOff).color;
+const lampOn = cssColor(CAR.headlights.lampOn).color;
 
 // A car pointing along the scene's x axis, standing on the floor.
 export function buildCar(config: PlayerConfig): Group {
@@ -162,10 +168,28 @@ export function buildCar(config: PlayerConfig): Group {
     tailLights.push(light);
   }
 
+  // Headlights: two lamps on the front, glowing by themselves, and one cone of light for both
+  // (half as many lights for the graphics card to work out). The cone starts HEADLIGHT_LIFT above
+  // the front, so it meets the road at a steeper angle and lights a pool there instead of a thin
+  // line. It throws no shadows. Switched on with setHeadlights().
+  const lampPaint = new MeshBasicMaterial({ color: lampOff });
+  const lampShape = new BoxGeometry(2, 2.5, 5);
+  for (const side of [-1, 1]) {
+    const lamp = new Mesh(lampShape, lampPaint);
+    lamp.position.set(L - 9, CAR.rideHeight + CAR.height / 2 + 1, side * (W * 0.5 - 1)); // on the slanted nose
+    leaning.add(lamp);
+  }
+  const { color, reach, spread, softEdge } = CAR.headlights;
+  const headlight = new SpotLight(color, 0, reach, (spread * Math.PI) / 180, softEdge, 0);
+  headlight.position.set(L - 6, HEADLIGHT_LIFT, 0);
+  headlight.target.position.set(L + reach / 3, 0, 0);
+  headlight.visible = false;
+  car.add(headlight, headlight.target);
+
   // The driver and the windshield go on a layer of their own, so the camera in the driver's seat
   // can leave them out (camera.ts) while every other camera still sees them.
   for (const part of [windshield, helmet, visor]) part.layers.set(carLayer(config));
-  movingParts.set(car, { frontWheels, leaning, sparks, sparkPaint, flame, flamePaint, tailLights, tailPaint });
+  movingParts.set(car, { frontWheels, leaning, sparks, sparkPaint, flame, flamePaint, tailLights, tailPaint, headlight, lampPaint });
   // Turn first, then tip the nose up or down, then tip sideways (see placeCar).
   car.rotation.order = 'YZX';
   return car;
@@ -224,3 +248,21 @@ function showTurbo(parts: MovingParts, p: Player): void {
   parts.flame.scale.set(flicker * fading, 0.6 + 0.4 * fading, 0.6 + 0.4 * fading);
 }
 
+
+// Switch the car's headlights on or off (TIMES_OF_DAY: headlights). The middle of the pool of light,
+// a third of the way to its reach, gets CAR.headlights.brightness times the light of the sun at noon.
+export function setHeadlights(car: Group, on: boolean): void {
+  const parts = movingParts.get(car);
+  if (!parts) return;
+  parts.headlight.visible = on;
+  parts.lampPaint.color.copy(on ? lampOn : lampOff);
+  if (!on) return;
+  const { brightness, reach } = CAR.headlights;
+  const ahead = reach / 3;
+  const away = Math.hypot(ahead, HEADLIGHT_LIFT);
+  // How three.js weakens a light with distance: with decay 0, not at all until it's smoothed away
+  // to nothing near `reach`. (With the usual decay the road right in front of the car turned white.)
+  const fade = (1 - (away / reach) ** 4) ** 2;
+  const facing = HEADLIGHT_LIFT / away; // the light meets the road at a slant
+  parts.headlight.intensity = (Math.PI * brightness) / (fade * facing);
+}

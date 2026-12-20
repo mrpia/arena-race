@@ -1136,3 +1136,24 @@ moonlit; the time is picked in a row and stays for the race.
   camera for the test; evening in 3D on grass; night in 2D and 👀 on lava, 3D on arcade, in split screen.
 - Not checked: fps on the real graphics card (one ball, two discs and 400 dots, plus the light
   set once when the time changes); every floor at every time; shadow artifacts while driving at a low sun.
+
+## 47. Headlights at dusk and at night (2026-12-20)
+
+**Asked (by the adult):** headlights at dusk and at night.
+
+- Each car gets two lamps on its slanted nose, glowing by themselves (pale in daylight, bright at
+  dusk and night), and one cone of light for both (`CAR.headlights`). One cone per car instead of
+  one per lamp: half the lights for the graphics card, and from a car's height two cones would
+  overlap into one pool anyway.
+- The cone starts 30 units above the front of the car (`HEADLIGHT_LIFT` in `cars.ts`), not at the
+  lamps. From lamp height the light would hit the road almost flat and leave only a faint line.
+  The cone throws no shadows (each would cost one more shadow picture per frame).
+- `brightness` 1: the middle of the pool, a third of `reach` ahead, is as bright as the road at noon.
+  The light doesn't weaken with distance (`decay` 0) until it fades out near `reach` (330); with
+  three.js' usual weakening the road right in front of the car came out white.
+- `TIMES_OF_DAY`: `headlights` is on for dusk and night.
+- Side effect: switching the time of day or the number of players changes how many lights the
+  scene has, and three.js then rebuilds its shaders once: a short stutter in the menu, not in a race.
+- Checked: typecheck; night in 🚗, 👀 and 3D and dusk in 🚗, two players, on grass.
+- Not checked: fps on the real graphics card (two spot lights without shadows), other floors, and
+  how the pool feels at full speed.

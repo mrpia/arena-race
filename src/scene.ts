@@ -38,7 +38,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { currentCamera, ridesAlong, screenParts } from './camera';
-import { buildCar, placeCar } from './cars';
+import { buildCar, placeCar, setHeadlights } from './cars';
 import {
   ARENA,
   BARRIER,
@@ -579,6 +579,7 @@ export function renderScene(players: readonly Player[]): void {
     }
     car.visible = true;
     placeCar(car, p);
+    setHeadlights(car, TIMES_OF_DAY[timeOfDay].headlights);
   }
 
   // One camera fills the screen, or with a split screen, two cameras each fill half of it. The
