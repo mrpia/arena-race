@@ -129,7 +129,11 @@ is in world units.
 - Turbo charge (`TURBO.slide` 10°): a full-lock drift from straight ahead charges 0.05 s of
   sliding in a 20° turn, 0.10 s in 30°, 0.17 s in 45°, 0.22 s in 60°, 0.35 s in 90°, 0.52 s in
   135°, 0.70 s in 180°, 1.07 s in 270°. With the thresholds of step 42 (0.15, 0.3, 0.5): Turbo from
-  about 45°, Super-Turbo from about 90°, Mega-Turbo from about 135°. A short tap (drift and steer
+  about 45°, Super-Turbo from about 90°, Mega-Turbo from about 135°. With those of step 44 (0.13,
+  0.22, 0.35): Turbo from about 38°, Super-Turbo from just over 60°, Mega-Turbo from about 90°
+  (measured again: 0.12 s at 35°, 0.15 at 40°, 0.22 at 60°, 0.27 at 70°, 0.35 at 90°). The angle
+  is how far the car has turned when drift is let go; it turns another 20 to 30° while the
+  steering wheel comes back. A short tap (drift and steer
   for 0.15 s, the car turns 19°) charges 0.12 s: no turbo. Holding drift without steering charges
   nothing. Braking while drifting charges about the same.
 - To look at the turbo in the browser: catch the game's cars (`findRoad` recipe above), wrap

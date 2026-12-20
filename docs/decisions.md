@@ -1074,3 +1074,19 @@ and the railings on bridges and the walls along ramps slide the same way.
 - Not checked: the leak test again (the wall covers every spot the tires did, so it can't leak
   more), speed on the real graphics card (the wall has about a quarter of the tires' triangles),
   the autopilot's railing count on narrow bridges (`narrow-bridge`), and how it feels to the kids.
+
+## 44. Turbos charge sooner again (2026-12-20)
+
+**Asked (by the adult):** cut the drift needed for a turbo again. **Chosen by the kids:** of three
+options (halve again; shorter but no turbo for a quick wiggle; only Super and Mega sooner), the
+middle one.
+
+- `TURBO.levels`: 0.13, 0.22 and 0.35 s of sliding instead of 0.15, 0.3 and 0.5. "Turbo!" from
+  about a 38° corner, "Super-Turbo!" from just over 60°, "Mega-Turbo!" from about 90° (before: 45°,
+  90°, 135°).
+- Said before: halving again would have given a turbo for a quick wiggle of the wheel on a
+  straight (a 0.15 s tap charged 0.12 s in step 42). 0.13 keeps that out.
+- Records were not reset, as in step 42, though turbos now come more often.
+- Checked: typecheck; charge per corner size with a test car (`dev-notes.md`), and that a 0.15 s
+  tap gives no turbo.
+- Not checked: in the browser by eye (only numbers changed), and how it feels to the kids.

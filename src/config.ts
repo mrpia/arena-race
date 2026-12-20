@@ -114,9 +114,9 @@ export const TURBO = {
   speed: 1.4, // how much faster the car drives during the turbo: 1.4 = 40% faster
   // Seconds of sliding needed for each turbo, how many seconds it lasts, its color and its sign.
   levels: [
-    { drift: 0.15, time: 1, color: '#ffd43b', text: 'Turbo!' },
-    { drift: 0.3, time: 1.5, color: '#ff922b', text: 'Super-Turbo!' },
-    { drift: 0.5, time: 2, color: '#f03e3e', text: 'Mega-Turbo!' },
+    { drift: 0.13, time: 1, color: '#ffd43b', text: 'Turbo!' },
+    { drift: 0.22, time: 1.5, color: '#ff922b', text: 'Super-Turbo!' },
+    { drift: 0.35, time: 2, color: '#f03e3e', text: 'Mega-Turbo!' },
   ],
   sparks: 6, // sparks at each back wheel
   flame: { length: 26, width: 6 }, // in world units
