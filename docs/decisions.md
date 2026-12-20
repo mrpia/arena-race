@@ -966,3 +966,36 @@ the road looked brown, 2D was fine.
 - Checked: typecheck; screenshots on the big track in 2D, 3D (grass and lava), 🚗 and 👀: the faint
   stripes that the test browser showed at the far edge in 3D before the fix are gone.
 - Not checked: on the adult's graphics card, where the stripes covered the whole floor.
+
+## 40. The spaghetti track: a knot with five bridges (2026-12-20)
+
+**Asked:** a spaghetti track with lots of bridges, longer and funnier. Of three kinds of bridges
+(many small ones, each up, over and down; a few long viaducts; bridges on bridges), the kids picked
+many small ones, at `size: 2` to start with.
+
+- Said before building: every crossing needs a bridge, or the cars could jump across; a bridge over
+  a bridge doesn't exist yet (`overRoad` in `track.ts` only counts roads on the floor); ramps need
+  room on both sides of a crossing, and roads that pass close need grass and tires between them.
+- First try: the road snaked up and down the arena six times and came back straight across the
+  middle, under all six legs (38 s a lap at 1280×800). The adult found it monotonous: six times the
+  same piece. Of four ways to vary it (different legs, a winding road back, taking turns at going
+  over, a free knot), the kids picked the free knot.
+- `spaghetti` in `TRACKS`, "Spaghetti-Piste": the road loops round the arena and crosses itself
+  five times, at angles from 61° to 90°. Going round it's over, under, over, under, so each of the
+  five bridges is driven once on top and once below. Made from a five-crossing knot drawing
+  (`dev-notes.md`), smoothed into 48 points; the comments mark where each bridge starts and where
+  the road passes under it. The start line is along the top, where the rows under START don't
+  cover it.
+- Side effect: a lap is about 30 s at 1280×800, as long as the big round, not longer. A tighter
+  knot packed the roads too close. `size: 2.5` would make it about 37 s (and start a new record).
+- Checked: typecheck; all four views at 1280×800 (a car on a bridge and one under it, on lava);
+  the five crossings each with one road at 46 and the other on the floor; a test car on autopilot
+  for laps in lanes 0.2, 0.5 and 0.8 at 1280×800 and 1920×1080 (no bounces, never on the grass,
+  never turned round), at 1366×768 (one touch of a railing per lap in lane 0.2), at 1024×600 (none
+  in the middle, many on the railings in the outer lanes: `narrow-bridge`); a leak test of the tire
+  walls at 1024×600, 1280×800, 1366×768 and 1920×1080 (no shortcut; with the crossings flat it
+  finds them). One point moved after testing (under bridge 4), where lane 0.2 touched the wall
+  under the bridge.
+- Not checked: fps on the adult's card, two players racing, and how it feels to the kids at full
+  speed.
+

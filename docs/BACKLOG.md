@@ -115,6 +115,9 @@ the start lanes: at 1024×600 a car's middle gets 19 units from the middle of th
 lanes are 21 out, so cars in their lanes get squeezed inward where the ramp starts (bouncing if
 they keep steering out), and two cars side by side bump on the bridge. Worked out from
 `TRACK.width`, `CAR.width` and the start lanes, and seen with a test car at 1024×600.
+The spaghetti track (step 40) has five bridges, so it shows more there: at 1024×600 a test car on
+autopilot bounced off the railings 52 times a lap in lane 0.2 and 20 times in lane 0.8 (none in the
+middle). From 1280×800 up, none.
 
 ## no-webgl
 

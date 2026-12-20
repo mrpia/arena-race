@@ -1,8 +1,9 @@
 # Arena Race
 
 A race car game for one or two players on one keyboard: two cars race three laps round a
-track, or one races alone against the clock. Three tracks: a Formula 1 track, a figure 8
-with a bridge, and a big round twice the size of the window. Watch from above, or ride along behind the car or in the driver's seat.
+track, or one races alone against the clock. Four tracks: a Formula 1 track, a figure 8
+with a bridge, a big round twice the size of the window, and the spaghetti track, tied in a knot
+with five bridges. Watch from above, or ride along behind the car or in the driver's seat.
 
 Play it at https://arena-race.mrpia.ch (you need a keyboard).
 
@@ -55,8 +56,8 @@ through the corner, about as tight as braking but faster, and leaves skid marks 
 asphalt (`DRIFT`, `SKID_MARKS`). Up isn't used yet.
 
 The track row under START shows a small map of each track in `TRACKS` in `config.ts`: the
-Formula 1 track (`f1`, the one the page opens with, `FIRST_TRACK`), the figure 8 (`eight`) and the
-big round (`big`). Each track runs through its points, given as fractions of the arena. Move them
+Formula 1 track (`f1`, the one the page opens with, `FIRST_TRACK`), the figure 8 (`eight`), the
+big round (`big`) and the spaghetti track (`spaghetti`). Each track runs through its points, given as fractions of the arena. Move them
 to build your own track: points close together make a tight corner. A track's `size` makes its
 arena bigger than the window: the big round has `size: 2`, twice as wide and twice as high, so a
 lap takes about 30 s instead of 11 (1280×800 window). The road and the cars keep their size; 2D
@@ -73,7 +74,8 @@ road. A car on the bridge and a car under it don't bump into each other. Seen fr
 a car under the bridge is hidden for a moment; riding along behind the car, the camera ducks so it
 fits under. `BRIDGE` in `config.ts` has the sizes and colors. Any track can get hills or bridges
 this way; where a track crosses itself, one of the two roads must be lifted, or the cars can jump
-across.
+across. The spaghetti track crosses itself five times: at each crossing one road goes over and
+the other under, and going round it's over, under, over, under.
 
 Walls of old tires (`TIRES` in `config.ts`) run around the whole track, with a strip of
 grass in between. They're placed automatically from the track's shape, also between two

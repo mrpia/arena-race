@@ -357,6 +357,64 @@ export const TRACKS = {
       [0.12, 0.89],
     ] as TrackPoints,
   },
+  spaghetti: {
+    name: 'Spaghetti-Piste',
+    // As big as the big round, and tied in a knot: the road loops round the arena and crosses itself
+    // five times, each time at another angle. At every crossing one road climbs onto a bridge and the
+    // other passes under it; going round, it's over, under, over, under, so every bridge is crossed
+    // once on top and once below. Made from a five-crossing knot drawing, then smoothed into points.
+    size: 2,
+    points: [
+      [0.521, 0.094], // start/finish line, along the top
+      [0.608, 0.097],
+      [0.7, 0.158, 0], // up onto bridge 1
+      [0.743, 0.257, 46],
+      [0.736, 0.369, 46],
+      [0.7, 0.476, 0], // down again
+      [0.722, 0.6], // under bridge 4
+      [0.743, 0.739],
+      [0.696, 0.846],
+      [0.617, 0.9],
+      [0.53, 0.908],
+      [0.473, 0.891, 0], // up onto bridge 2
+      [0.401, 0.839, 46],
+      [0.347, 0.757, 46],
+      [0.31, 0.652, 0], // down again
+      [0.268, 0.599],
+      [0.188, 0.544], // under bridge 5
+      [0.117, 0.469],
+      [0.08, 0.354],
+      [0.121, 0.244],
+      [0.2, 0.191],
+      [0.253, 0.18, 0], // up onto bridge 3
+      [0.333, 0.187, 46],
+      [0.408, 0.215, 46],
+      [0.482, 0.263, 0], // down again
+      [0.538, 0.297],
+      [0.625, 0.304],
+      [0.713, 0.308], // under bridge 1
+      [0.799, 0.332],
+      [0.878, 0.39],
+      [0.92, 0.499],
+      [0.857, 0.63, 0], // up onto bridge 4
+      [0.783, 0.675, 46],
+      [0.706, 0.693, 46],
+      [0.626, 0.696, 0], // down again
+      [0.538, 0.703],
+      [0.458, 0.754],
+      [0.375, 0.8], // under bridge 2
+      [0.289, 0.82],
+      [0.201, 0.809],
+      [0.121, 0.757],
+      [0.08, 0.645, 0], // up onto bridge 5
+      [0.112, 0.539, 46],
+      [0.173, 0.468, 46],
+      [0.245, 0.417, 0], // down again
+      [0.324, 0.306],
+      [0.372, 0.198], // under bridge 3
+      [0.444, 0.125],
+    ] as TrackPoints,
+  },
 };
 export type TrackName = keyof typeof TRACKS;
 export const FIRST_TRACK: TrackName = 'f1'; // the track the page opens with

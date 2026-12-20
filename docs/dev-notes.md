@@ -89,6 +89,20 @@ fell into. The rules for working on the game are in [CLAUDE.md](../CLAUDE.md).
   less than that on the grass inside a tight corner, and in step 31 a short range between two
   cuts in one corner of the figure 8 was reported as a leak until this rule went in. Check the
   test isn't blind: treat the crossing as flat (no walls, no raised outlines) and it must leak.
+- Step 40 ran the leak test another way, which also works for tracks with many bridges, where
+  few cuts fit on the floor: with the cuts as before, flood-fill the reachable floor once and
+  label every spot near the middle of the road (closer than half the road's width) with how far
+  along the track its nearest floor point is. A part of the floor that is fine covers one stretch
+  of track; if its labels have two gaps longer than `2 × (halfWidth + TIRES.runoff)`, it joins
+  two stretches: a shortcut. Label by the nearest point on the floor only, or the road under a
+  bridge gets the bridge's labels. Same blind check: crossings made flat must leak (they did).
+  The big round passed it too, at 1280×800.
+- To design a knotted track, start from a knot drawing: a torus knot projection
+  `((R + cos 5t) cos 2t, (R + cos 5t) sin 2t)` with R = 3 gave the spaghetti track's 5 crossings
+  (R = 2 and below, or more lobes, packed the roads too tight). Sample the curve by length, put
+  points at ±75 (height 46) and ±230 (height 0) around every second crossing passage along the
+  lap, and plain points every 170 units elsewhere, keeping them away from the ramp points: two
+  points almost on top of each other make a kink.
 - To look at the game's own cars in a given spot (on the bridge, under it), catch them before
   clicking START: wrap `Player.prototype.findRoad` so it adds `this` to a set on `window`, since
   the constructor calls it. Start, pause with Escape (the scene keeps drawing, hide
@@ -153,6 +167,11 @@ is in world units.
   1103 tires. At 1024×600, 5887 units (about 23 s); at 1920×1080, 12060 (about 46 s). Building the
   track (tire walls included) takes about 0.3 s, against 0.02 s for F1. On the adult's card, 60 fps in all four views on grass, lava and arcade without Vulkan;
   with Vulkan the numbers jumped around (38 to 60, also on F1), so they say little.
+- The spaghetti track (step 40, `size: 2`) at 1280×800: lap about 7775 units (about 30 s flat
+  out; 28.6 to 31.6 s on autopilot in lanes 0.2 to 0.8), 751 tires, 699 wall posts, 5 bridges
+  crossed at 61° to 90°. At 1024×600, 5802 units (22.5 s in the middle lane); at 1920×1080, 11794
+  (43 to 48 s). Its first try, six snake legs over one straight road back, was 9968 units (38 s),
+  but the kids found it monotonous.
 
 ## Traps we hit
 
