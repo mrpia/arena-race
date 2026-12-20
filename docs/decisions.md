@@ -1250,3 +1250,16 @@ after step 49: on the floor the coaster's road lay under the grass.
   start.
 - Not checked: how it feels at full speed (dizziness in 👀), fps on the real card.
 
+## 52. A bigger loop (2026-12-20)
+
+**Asked (by the adult):** the loop is too small.
+
+- `{ loop: 140 }` instead of 90: 280 high, the highest point of the coaster (the top straight is at
+  254). New record (the points changed).
+- Side effect: gravity takes more speed going up. Measured with a test car: about 150 at the top
+  (165 to 180 before), and on the way up the car slows to the magnet's slowest speed (104, 0.4 ×
+  `PLAYER_SPEED`) for a moment. Smaller radius or a lower `COASTER.gravity` keeps it faster.
+- A lap is now about 30 s at 1280×800 (29.5 and 31.4 s for the test car in lanes 0.2 and 0.5).
+- Checked: typecheck; the test car in two lanes; 🚗 going in and at the top, 👀 in the loop.
+- Not checked: the feel at full speed, fps on the real card.
+

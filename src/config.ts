@@ -561,7 +561,7 @@ export const TRACKS = {
       [0.15, 0.8, 0], // back on the floor, fast
       [0.24, 0.86, 0],
       [0.3, 0.86, 0],
-      { loop: 90 }, // the loop: 180 high, it comes out to the left, onto the start/finish line
+      { loop: 140 }, // the loop: 280 high, it comes out to the left, onto the start/finish line
     ] as CoasterPoints,
   },
 };

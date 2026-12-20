@@ -85,13 +85,13 @@ The roller coaster (`coaster: true` in `TRACKS`, "Achterbahn") is a road in the 
 itself up (no pillars), and the cars stick to it like magnets: they can't fall off, and railings on both edges keep them on
 it. It starts on the floor, climbs a spiral of two and a quarter turns (three roads above each
 other), runs along the top at 254, comes down a big drop and, still fast, goes round a loop, upside down at
-the top, back to the start. `{ loop: 90 }` in its points makes a loop of radius 90 starting at the
+the top, back to the start. `{ loop: 140 }` in its points makes a loop of radius 140 (280 high) starting at the
 point before it; it comes out `COASTER.loopShift` road widths to the left. Downhill the cars get
 faster and uphill a little slower (`COASTER` in `config.ts`: gravity, how quickly the engine and
 the air bring the speed back to normal, the slowest and fastest speed). Its heights are free, and
 the road may lie over itself as often as it likes if each road is high enough above the one below.
 It can only be watched from the riding views (🚗, 👀): picking it in 2D or 3D switches to 🚗, and
-picking another track afterwards goes back. A lap takes about 28 s at 1280×800.
+picking another track afterwards goes back. A lap takes about 30 s at 1280×800.
 
 A low concrete wall (`BARRIER` in `config.ts`) runs around the whole track, with a strip of
 grass in between. It's placed automatically from the track's shape, also between two
