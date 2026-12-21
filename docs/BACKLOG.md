@@ -4,6 +4,13 @@ Ideas and known issues not dealt with yet. Each one has a short slug, so notes, 
 new sessions can name it ("backlog: i18n"). When one gets done, it becomes a step in
 [decisions.md](decisions.md) and its entry here is deleted.
 
+## Backlog Inbox: Ideas with Anil, unsorted
+
+- fun: zones on the track that give a temporary turbo boost
+- appearance: track with subtle patterns for a better sense of speed in subjective 3D
+- controls: W or the up arrow to go a little faster
+- smaller cars on narrow tracks
+
 ## driving-feel
 
 The cars feel static in the views that ride along with them, and they could drive more like
